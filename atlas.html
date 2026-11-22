@@ -155,16 +155,15 @@
 </header>
 <script>
 (() => {
-  const t = document.getElementById('title'), b = document.getElementById('tgl'), KEY = 'atlas-title-collapsed';
+  const t = document.getElementById('title'), b = document.getElementById('tgl');
   const set = (c, user) => {
     t.classList.toggle('collapsed', c); b.setAttribute('aria-expanded', String(!c));
     const l = c ? 'Show title card' : 'Hide title card'; b.setAttribute('aria-label', l); b.title = l;
     if (!user) return;
-    try { localStorage.setItem(KEY, c ? '1' : '0'); } catch {}
     t.classList.remove('anim'); void t.offsetWidth; t.classList.add('anim');
   };
-  let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
-  set(saved === '1', false);
+  try { localStorage.removeItem('atlas-title-collapsed'); } catch {}
+  set(false, false);
   b.onclick = () => set(!t.classList.contains('collapsed'), true);
   t.addEventListener('animationend', () => t.classList.remove('anim'));
 })();
