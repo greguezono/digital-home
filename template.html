@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>guezono_digital_home · Professional</title>
+<title>Greg Uezono · Professional</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
 <style>
   :root {
@@ -61,6 +61,87 @@
   .caveats li { margin: 6px 0; }
   .caveats b { color: var(--text); }
   footer { color: var(--muted); font-size: 12px; margin-top: 60px; }
+  .intro h1 { font-size: clamp(44px, 7vw, 72px); margin-top: 6px; }
+  .intro .line { font-size: clamp(18px, 2.2vw, 22px); max-width: 720px; margin: 0 0 6px; }
+  #numbers .stats { grid-template-columns: repeat(3, 1fr); margin-top: 24px; }
+  .pathTitle { font-size: 22px; margin-top: 36px; }
+  .intro .path { margin-top: 12px; }
+  .pathNote { margin-top: 18px; }
+  #numbers .stat b { font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em;
+                   background: linear-gradient(120deg, var(--ai), var(--ai2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #numbers .stat b small { font-size: .5em; letter-spacing: 0; }
+  #numbers .stat b i { font-style: normal; }
+  .part { padding-bottom: 0; }
+  .part + section { padding-top: 32px; }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .jump a { color: var(--text); text-decoration: none; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+  .jump a:hover { border-color: var(--ai); color: var(--ai); }
+  .head { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: baseline; margin: 18px 0 8px; }
+  .head:first-child { margin-top: 0; }
+  .head b { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; }
+  .head span { color: var(--muted); font-size: 12.5px; }
+  .yrow { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: center; margin: 8px 0; }
+  .yrow > span { color: var(--muted); font-size: 12px; }
+  .yrow > span b { display: block; color: var(--text); font-size: 15px; }
+  .cells { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+  .cells i { display: block; aspect-ratio: 1; border-radius: 2px; }
+  .ramp { display: inline-flex; gap: 3px; }
+  .ramp i { width: 11px; height: 11px; border-radius: 2px; display: block; }
+  .path { margin-top: 28px; }
+  .role { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .role b { display: block; font-size: 16px; }
+  .role b a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+  .role b a:hover { color: var(--ai); border-color: var(--ai); }
+  .role b a::after { content: " ↗"; font-size: .75em; color: var(--muted); }
+  .role > div > span { color: var(--muted); font-size: 12.5px; }
+  .track { position: relative; height: 26px; }
+  .seg { position: absolute; top: 0; height: 26px; border-radius: 7px; background: #1f2737; border: 1px solid #2c3546;
+         display: flex; align-items: center; justify-content: center; font-size: 11.5px; white-space: nowrap; }
+  .seg.now { background: linear-gradient(90deg, rgba(255,179,71,.45), rgba(255,107,61,.35)); border-color: #6b4a1c; }
+  .years { display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
+  .years .track { height: 22px; }
+  .years .track span { position: absolute; top: 4px; font-size: 12px; color: var(--muted); transform: translateX(-50%); }
+  .eras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+  .era { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .era span { display: block; color: var(--muted); font-size: 12.5px; }
+  .era b { display: block; font-size: 20px; margin: 4px 0; }
+  .era em { font-style: normal; font-size: 12px; color: var(--pre); }
+  .era.now { border-color: #6b4a1c; }
+  .era.now em { color: var(--ai); }
+  .lang { display: grid; grid-template-columns: 120px 1fr 170px; gap: 14px; align-items: center; padding: 5px 0; }
+  .lang .n { font-weight: 600; }
+  .lang .t { height: 12px; border-radius: 6px; background: #1a2130; overflow: hidden; }
+  .lang .t i { display: block; height: 100%; border-radius: 6px; transform-origin: left; transform: scaleX(0); transition: transform .9s ease; }
+  section.seen .lang .t i { transform: none; }
+  .lang .m { color: var(--muted); font-size: 12.5px; text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips span { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: #1a2130; border: 1px solid var(--line); }
+  .chips span small { color: var(--muted); margin-left: 6px; }
+  .chips.na span { color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .setup { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 20px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .setup div { padding: 18px; background: var(--panel); border-right: 1px solid var(--line); }
+  .setup div:last-child { border-right: 0; }
+  .setup span { display: block; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em; }
+  .setup b { display: block; font-size: 19px; margin-top: 4px; }
+  .setup em { font-style: normal; color: var(--muted); font-size: 12.5px; }
+  .flow { color: var(--muted); font-size: 13px; margin-top: 10px; font-family: ui-monospace, Menlo, monospace; }
+  .part { margin-top: 80px; border-top: 1px solid var(--line); padding-top: 48px; }
+  .part h2 { font-size: clamp(30px, 4vw, 44px); }
+  @media (max-width: 760px) {
+    #numbers .stats { grid-template-columns: 1fr 1fr; }
+    #numbers .stat b { font-size: 30px; }
+    #numbers .stat b small { display: block; }
+    .yrow, .role, .years { grid-template-columns: 1fr; gap: 6px; }
+    .years > div:first-child { display: none; }
+    .seg { font-size: 11px; font-variant-numeric: proportional-nums; }
+    .cells { gap: 1.5px; }
+    #numbers .legend { display: flex; align-items: center; gap: 8px; }
+    .eras, .two, .setup { grid-template-columns: 1fr; }
+    .setup div { border-right: 0; border-bottom: 1px solid var(--line); }
+    .lang { grid-template-columns: 90px 1fr; }
+    .lang .m { grid-column: 1 / -1; text-align: left; margin-top: -4px; }
+  }
   .draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); transition: stroke-dashoffset 2.2s ease; }
   section.seen .draw { stroke-dashoffset: 0; }
   .grow { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); transition: transform .7s ease; }
@@ -139,9 +220,64 @@
   <a href="#personal" role="tab" id="tab-personal" aria-controls="personal">Personal</a>
 </nav>
 <main id="professional" role="tabpanel" aria-labelledby="tab-professional">
-  <section class="top" id="timeline">
-    <div class="kicker">GitHub output · <a href="https://github.com/greguezono" rel="me">guezono_digital_home</a> · Nov 2023 – <span id="seriesEndLabel"></span></div>
-    <h1>Every month, every PR</h1>
+  <section class="top intro" id="about">
+    <div class="kicker"><a href="https://www.linkedin.com/in/greg-uezono" rel="me">LinkedIn</a> · <a href="https://github.com/greguezono" rel="me">GitHub</a></div>
+    <h1>Greg Uezono</h1>
+    <p class="line">Fullstack engineer: React and TypeScript on the frontend, Java, Python and SQL behind it, and lately AI agents alongside me.</p>
+    <h2 class="pathTitle">From UC Berkeley to Silicon Valley and beyond</h2>
+    <div class="path" id="pathRows"></div>
+    <p class="lede pathNote">Veeva and Brydge code lived in company GitHub accounts. My public record starts at Flex in November 2023, so every number below covers that stretch: measured, not claimed.</p>
+    <nav class="jump" aria-label="Sections"><a href="#numbers">By the numbers</a><a href="#languages">Languages and tools</a><a href="#setup">Agentic setup</a><a href="#ai">Building with AI</a></nav>
+  </section>
+
+  <section id="numbers">
+    <div class="kicker">01 · By the numbers</div>
+    <h2>Three years on GitHub</h2>
+    <div class="stats" id="introStats"></div>
+    <div class="card"><div class="head"><b>Every day since Nov 2023</b><span id="heatCaption"></span></div><div id="heat"></div>
+      <div class="legend"><span>less</span><span class="ramp" id="heatRamp"></span><span>more</span><span id="heatWeekday"></span></div></div>
+  </section>
+
+  <section id="languages">
+    <div class="kicker">02 · Languages and tools</div>
+    <h2>What I write</h2>
+    <p class="lede">Veeva and Brydge years are listed from memory; Flex years are measured from every pull request.</p>
+    <div class="eras">
+      <div class="era"><span>Veeva Systems · 2020–2022</span><b>Java · JavaScript</b><em>Not on GitHub</em></div>
+      <div class="era"><span>Brydge · 2022–2023</span><b>Solidity · TypeScript</b><em>Not on GitHub</em></div>
+      <div class="era now"><span>Flex · 2023–now</span><b>Java · SQL · Python · TypeScript</b><em id="flexEraNote"></em></div>
+    </div>
+    <div class="card" id="langBars"></div>
+    <div class="card"><div class="head"><b>Every month, by language</b><span id="stackCaption"></span></div>
+      <svg id="stackChart" viewBox="0 0 1000 300"></svg><div class="legend" id="stackLegend"></div></div>
+    <div class="two">
+      <div class="card"><div class="head"><b>Daily stack</b><span>top 12 · PRs in repos that use it</span></div><div class="chips" id="toolsDaily"></div></div>
+      <div class="card"><div class="head"><b>Regular</b><span>10+ PRs</span></div><div class="chips" id="toolsRegular"></div></div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="kicker">03 · Agentic setup</div>
+    <h2>How I work with agents</h2>
+    <div class="setup">
+      <div><span>Terminal</span><b>Rex</b><em>beta</em></div>
+      <div><span>Harness</span><b>pi</b><em>coding agent</em></div>
+      <div><span>Gateway</span><b>LiteLLM</b><em>one door to every provider</em></div>
+      <div><span>Driver</span><b>Opus 5-5</b><em>plans, integrates, decides</em></div>
+      <div><span>Subagents</span><b>Sol · Sonnet</b><em>review · implementation</em></div>
+    </div>
+    <div class="flow">Rex pane → pi (Opus 5-5) → LiteLLM → subagents: Sol (planning and review), Sonnet (implementation)</div>
+  </section>
+
+  <section class="part" id="ai">
+    <div class="kicker">04 · Building with AI</div>
+    <h2>What agents did to my output</h2>
+    <p class="lede">My own GitHub output since my first Claude-attributed commit in December 2025.</p>
+  </section>
+
+  <section id="timeline">
+    <div class="kicker">AI · Output · Nov 2023 – <span id="seriesEndLabel"></span></div>
+    <h2>Every month, every PR</h2>
     <p class="lede">Number above each bar is PRs opened that month. Color shows how big the typical PR was: grey is pre-AI, hot amber is huge. <span class="hover-only">Hover</span><span class="tap-only">Tap</span> a bar for details.</p>
     <div class="card"><svg id="barChart" viewBox="0 0 1000 380"></svg>
       <div class="legend">
@@ -154,7 +290,7 @@
   </section>
 
   <section class="hero" id="hero">
-    <div class="kicker">01 · The headline</div>
+    <div class="kicker">AI · 01 · The headline</div>
     <div class="big"><span id="heroNum">1.0</span><small>×</small></div>
     <h2>more merged code shipped per month since AI arrived.</h2>
     <p class="lede" id="heroLede"></p>
@@ -162,7 +298,7 @@
   </section>
 
   <section id="gap">
-    <div class="kicker">02 · The gap</div>
+    <div class="kicker">AI · 02 · The gap</div>
     <h2>PRs that wouldn't exist at the old pace</h2>
     <p class="lede" id="gapLede"></p>
     <div class="card"><svg id="gapChart" viewBox="0 0 1000 360"></svg>
@@ -175,21 +311,21 @@
   </section>
 
   <section id="rate">
-    <div class="kicker">03 · The rate of gain</div>
+    <div class="kicker">AI · 03 · The rate of gain</div>
     <h2>The multiplier over time</h2>
     <p class="lede">Rolling 3-month PRs per month, divided by the pre-AI baseline. 1× is the old normal.</p>
     <div class="card"><svg id="rateChart" viewBox="0 0 1000 320"></svg></div>
   </section>
 
   <section id="phases">
-    <div class="kicker">04 · Two phases</div>
+    <div class="kicker">AI · 04 · Two phases</div>
     <h2>First the PRs got bigger. Then there were more of them.</h2>
     <p class="lede">One square = one PR in an average month. Square area scales with the median lines added.</p>
     <div class="phases" id="phaseCards"></div>
   </section>
 
   <section id="reach">
-    <div class="kicker">05 · Reach</div>
+    <div class="kicker">AI · 05 · Reach</div>
     <h2>More repos, slightly lower merge rate</h2>
     <p class="lede">Distinct repos you opened PRs in, per quarter. The green line is merge rate.</p>
     <div class="card"><svg id="reachChart" viewBox="0 0 1000 300"></svg>
@@ -202,7 +338,7 @@
   </section>
 
   <section id="caveats">
-    <div class="kicker">06 · Read this before quoting the numbers</div>
+    <div class="kicker">AI · 06 · Read this before quoting the numbers</div>
     <h2>Caveats</h2>
     <ul class="caveats" id="caveatList"></ul>
     <footer id="foot"></footer>
@@ -264,7 +400,7 @@ function monthTip(d) {
 
 // on a phone each chart draws into a narrower viewBox, so its 11px text renders about 2.3× larger
 const phoneQ = matchMedia("(max-width: 700px)");
-const PHONE_VIEW = { barChart: [420, 320], gapChart: [420, 280], rateChart: [420, 260], reachChart: [420, 260] };
+const PHONE_VIEW = { barChart: [420, 320], gapChart: [420, 280], rateChart: [420, 260], reachChart: [420, 260], stackChart: [420, 260] };
 const DESK_VIEW = {};
 function frame(svg, { left = 44, right = 16, top = 24, bottom = 36 } = {}) {
   DESK_VIEW[svg.id] ??= svg.getAttribute("viewBox");
@@ -477,11 +613,123 @@ function renderCaveats() {
 }
 
 document.getElementById("baseLegend").textContent = `- - - pre-AI baseline: ${BASE} PRs/mo`;
+const ST = DATA.stack, PF = ST.profile;
+// Rendered strings come from build-time DATA; escape them anyway so a bad cache value cannot inject markup.
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ROLES = [
+  ["Flex", "https://getflex.com", "Senior Software Engineer", "2023-11", null],
+  ["Brydge (now Brellium)", "https://www.brellium.com", "Founding Software Engineer", "2022-06", "2023-06"],
+  ["Veeva Systems", "https://www.veeva.com", "Software Engineer", "2020-04", "2022-05"],
+  ["UC Berkeley", "https://www.berkeley.edu", "B.A. Computer Science", "2016-08", "2020-05"],
+];
+const LANG_COLORS = { Java: "#ffb347", SQL: "#5fd3a3", Python: "#6fa8ff", TypeScript: "#c58cff", Terraform: "#ff6b3d", Shell: "#d6c35a", Other: "#5b6478" };
+const HEAT = ["#161b26", "#3d2e17", "#7a5420", "#c97f2c", "#ffb347"];
+const heatLevel = n => (!n ? 0 : n < 3 ? 1 : n < 7 ? 2 : n < 14 ? 3 : 4);
+
+function renderIntro() {
+  const k = n => Math.round(n / 1000) + "k";
+  const stats = [
+    [PF.commits, "", `commits across ${PF.prs} pull requests`],
+    [PF.additions, ` <small>/ −${k(PF.deletions)}</small>`, "lines added / deleted", k],
+    [PF.reviewed, "", "teammates' PRs reviewed"],
+    [PF.medianHoursToMerge, " h", `median time from open to merge · ${PF.mergedSameDay} merged same day`, n => n.toFixed(1)],
+    [Math.round(PF.testLineShare * 100), "%", `of changed lines are tests · ${Math.round(PF.prsWithTests * 100)}% of PRs ship with tests`],
+    [PF.contributions, "", `contributions since Nov 2023 · ${PF.activeDays} active days`],
+  ];
+  document.getElementById("introStats").innerHTML = stats.map(([n, suffix, label], i) =>
+    `<div class="stat"><b><i data-stat="${i}"></i>${suffix}</b><span>${label}</span></div>`).join("");
+  const show = p => stats.forEach(([n, , , f = v => Math.round(v).toLocaleString()], i) => {
+    const v = n * p;
+    document.querySelector(`[data-stat="${i}"]`).textContent = (i === 1 ? "+" : "") + f(p < 1 ? v : n);
+  });
+  if (location.search.includes("static") || reducedMotionIntro()) return show(1);
+  const t0 = performance.now();
+  (function tick(now) {
+    const p = Math.min(1, (now - t0) / 1400);
+    show(1 - Math.pow(1 - p, 3));
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+}
+function reducedMotionIntro() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+function renderHeat() {
+  const days = PF.days, first = Object.keys(days).sort()[0];
+  const startYear = +first.slice(0, 4), endYear = +DATA.seriesEnd.slice(0, 4) - (DATA.seriesEnd.slice(5) < "11" ? 1 : 0);
+  const rows = [];
+  for (let y = startYear; y <= endYear; y++) {
+    const keys = Object.keys(days).filter(d => d >= `${y}-11-01` && d <= `${y + 1}-10-31`).sort();
+    if (!keys.length) continue;
+    const pad = new Date(keys[0] + "T12:00").getDay(), total = keys.reduce((a, d) => a + days[d], 0);
+    rows.push(`<div class="yrow"><span>Nov ${String(y).slice(2)} – Oct ${String(y + 1).slice(2)}<b>${total.toLocaleString()}</b></span><div class="cells">` +
+      "<i style='visibility:hidden'></i>".repeat(pad) +
+      keys.map(d => `<i title="${esc(d)}: ${esc(days[d])}" style="background:${HEAT[heatLevel(days[d])]}"></i>`).join("") + "</div></div>");
+  }
+  document.getElementById("heat").innerHTML = rows.join("");
+  document.getElementById("heatRamp").innerHTML = HEAT.map(c => `<i style="background:${c}"></i>`).join("");
+  document.getElementById("heatCaption").textContent = `GitHub contributions · longest streak ${PF.longestStreak} days · busiest day ${PF.busiestDay}`;
+  document.getElementById("heatWeekday").textContent = `· ${Math.round(PF.weekdayShare * 100)}% on weekdays`;
+}
+
+function renderPath() {
+  const nowMonth = new Date().toISOString().slice(0, 7), t0 = 2016.5, t1 = 2027;
+  const ym = m => { const [y, mo] = m.split("-").map(Number); return y + (mo - 1) / 12; };
+  const pos = m => ((ym(m) - t0) / (t1 - t0)) * 100;
+  const rows = ROLES.map(([name, url, role, from, to]) => {
+    const end = to || nowMonth, months = Math.round((ym(end) - ym(from)) * 12) + (to ? 1 : 0);
+    const dur = [Math.floor(months / 12) && Math.floor(months / 12) + "y", months % 12 && (months % 12) + "m"].filter(Boolean).join(" ");
+    return `<div class="role"><div><b><a href="${url}" target="_blank" rel="noopener">${name}</a></b><span>${role} · ${from.slice(0, 4)}–${to ? to.slice(0, 4) : "now"}</span></div>` +
+      `<div class="track"><div class="seg${to ? "" : " now"}" style="left:${pos(from)}%;width:${pos(end) - pos(from)}%">${dur}</div></div></div>`;
+  });
+  const years = Array.from({ length: 10 }, (_, i) => 2017 + i)
+    .map(y => `<span style="left:${pos(y + "-01")}%">${phoneQ.matches ? "'" + String(y).slice(2) : y}</span>`).join("");
+  document.getElementById("pathRows").innerHTML = rows.join("") + `<div class="years"><div></div><div class="track">${years}</div></div>`;
+}
+
+function renderLanguages() {
+  const langs = ST.languages.filter(l => !l.note), max = Math.max(...langs.map(l => l.prs));
+  const tiers = [["daily", "Daily drivers", "40+ PRs", "var(--ai)"], ["regular", "Regular", "10+ PRs", "#c98a3a"]];
+  document.getElementById("langBars").innerHTML = tiers.map(([tier, title, note, color]) =>
+    `<div class="head"><b style="color:${color}">${title}</b><span>${note}</span></div>` +
+    langs.filter(l => l.tier === tier).map(l =>
+      `<div class="lang"><div class="n">${esc(l.name)}</div><div class="t"><i style="width:${(l.prs / max) * 100}%;background:${color}"></i></div><div class="m">${esc(l.prs)} PRs · since ${esc(l.since)}</div></div>`).join("")
+  ).join("") +
+    `<div class="head"><b style="color:var(--pre)">Under 10 PRs</b><span>No info available</span></div>` +
+    `<div class="chips na">${langs.filter(l => l.prs < 10).map(l => `<span>${esc(l.name)}</span>`).join("")}</div>`;
+  document.getElementById("flexEraNote").textContent = `Measured from ${PF.prs} PRs`;
+  const chip = t => `<span>${esc(t.name)}<small>${esc(t.prs)}</small></span>`;
+  document.getElementById("toolsDaily").innerHTML = ST.frameworks.filter(t => t.tier === "daily").slice(0, 12).map(chip).join("");
+  document.getElementById("toolsRegular").innerHTML = ST.frameworks.filter(t => t.tier === "regular").map(chip).join("");
+}
+
+function renderStack() {
+  const svg = document.getElementById("stackChart"), f = frame(svg, { left: 40, right: 10, top: 14, bottom: 30 });
+  const { months: span, series } = ST.monthly, keys = Object.keys(series);
+  const totals = span.map((_, i) => keys.reduce((a, k) => a + series[k][i], 0));
+  const max = Math.ceil(Math.max(...totals) / 20) * 20, slot = f.iw / span.length;
+  yAxis(svg, f, max, Array.from({ length: max / 20 + 1 }, (_, i) => i * 20).filter((v, i, a) => !phoneQ.matches || i % 2 === 0 || i === a.length - 1));
+  span.forEach((m, i) => {
+    let acc = 0;
+    keys.forEach(k => {
+      const v = series[k][i];
+      if (!v) return;
+      const h = (v / max) * f.ih;
+      el("rect", { class: "grow", x: f.left + i * slot + slot * 0.14, y: f.top + f.ih - acc - h, width: slot * 0.72, height: h, fill: LANG_COLORS[k], style: `transition-delay:${i * 15}ms` }, svg);
+      acc += h;
+    });
+    const hit = el("rect", { x: f.left + i * slot, y: f.top, width: slot, height: f.ih, fill: "transparent" }, svg);
+    tipOn(hit, () => `<b>${monthLabel(m)}</b><br>` + keys.filter(k => series[k][i]).map(k => `${esc(k)}: ${esc(series[k][i])}`).join("<br>"));
+    if (m.endsWith("-01") || i === span.length - 1) el("text", { x: f.left + i * slot + slot / 2, y: f.h - 10, "text-anchor": "middle" }, svg).textContent = monthLabel(m);
+  });
+  document.getElementById("stackLegend").innerHTML = keys.map(k => `<span><i class="sw" style="background:${LANG_COLORS[k]}"></i>${esc(k)}</span>`).join("");
+  document.getElementById("stackCaption").textContent = `PRs touching each language · ${monthLabel(span[0])} – ${monthLabel(span[span.length - 1])}`;
+}
+
 document.getElementById("seriesEndLabel").textContent = longMonth(DATA.seriesEnd);
+renderIntro(); renderHeat(); renderPath(); renderLanguages(); renderStack();
 renderHero(); renderBars(); renderGap(); renderRate(); renderPhases(); renderReach(); renderCaveats();
 phoneQ.addEventListener("change", () => {
   for (const id of Object.keys(PHONE_VIEW)) document.getElementById(id).replaceChildren();
-  renderBars(); renderGap(); renderRate(); renderReach();
+  renderBars(); renderGap(); renderRate(); renderReach(); renderStack(); renderPath();
 });
 
 if (location.search.includes("static")) {
@@ -710,7 +958,7 @@ function showTab(name) {
     tab.tabIndex = t === name ? 0 : -1;
   }
   placeDrop();
-  document.title = "guezono_digital_home · " + (name === "personal" ? "Personal" : "Professional");
+  document.title = "Greg Uezono · " + (name === "personal" ? "Personal" : "Professional");
   switching = switching.then(() => name === "personal" ? enterPersonal(animate) : enterProfessional(animate));
 }
 

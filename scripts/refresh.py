@@ -14,6 +14,8 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+import stack
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / ".cache" / "prs.jsonl"
 AUTHOR = "greguezono"
@@ -81,6 +83,7 @@ def pull(series_end):
     RAW.parent.mkdir(exist_ok=True)
     RAW.write_text("".join(json.dumps(pr, sort_keys=True) + "\n" for pr in prs))
     print(f"pulled {len(prs)} PRs through {series_end}")
+    stack.pull(series_end)
 
 
 def summarize(prs, month_count):
@@ -152,7 +155,7 @@ def report_data(series_end):
 
 
 def build(series_end):
-    data = report_data(series_end)
+    data = {**report_data(series_end), "stack": stack.stack_data(series_end)}
     html = (ROOT / "template.html").read_text().replace("/*__DATA__*/null", json.dumps(data))
     (ROOT / "index.html").write_text(html)
     print(json.dumps({"seriesEnd": series_end, "totalPrs": data["totalPrs"], "multiplier": data["multiplier"]}))
