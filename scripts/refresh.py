@@ -1,7 +1,9 @@
-"""Re-pull greguezono's PRs from GitHub, rebuild index.html, and optionally commit and push it.
+"""Pull greguezono's GitHub activity into the local database, rebuild index.html from it, and optionally publish.
 
-Usage: python3 scripts/refresh.py [--skip-pull] [--publish]
+Usage: python3 scripts/refresh.py [--skip-pull] [--publish] [--if-stale]
 The series ends at the last complete calendar month, so a run on the 1st covers the month just ended.
+The pull goes to ~/code/local-crons/db/digital-home.db (see db.py); the page is built only from that database.
+--publish builds from the committed template.html and commits only index.html, so uncommitted edits never ship.
 """
 import argparse
 import datetime as dt
@@ -14,10 +16,10 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+import db
 import stack
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW = ROOT / ".cache" / "prs.jsonl"
 AUTHOR = "greguezono"
 HISTORY_START = "2018-01"
 SERIES_START = "2023-11"
@@ -79,11 +81,17 @@ def parse_jsonl(text, source):
 
 
 def pull(series_end):
-    prs = [pr for month in months(HISTORY_START, series_end) for pr in pull_month(month)]
-    RAW.parent.mkdir(exist_ok=True)
-    RAW.write_text("".join(json.dumps(pr, sort_keys=True) + "\n" for pr in prs))
-    print(f"pulled {len(prs)} PRs through {series_end}")
-    stack.pull(series_end)
+    run = db.start_run(series_end)
+    try:
+        prs = [pr for month in months(HISTORY_START, series_end) for pr in pull_month(month)]
+        if not prs:
+            raise RuntimeError("GitHub returned no PRs; keeping the existing database")
+        db.save_snapshot(series_end, prs, **stack.pull(series_end, prs))
+    except BaseException as exc:
+        db.finish_run(run, "failed", str(exc))
+        raise
+    db.finish_run(run, "ok", f"{len(prs)} PRs")
+    print(f"pulled {len(prs)} PRs through {series_end} into {db.DB}")
 
 
 def summarize(prs, month_count):
@@ -103,11 +111,9 @@ def summarize(prs, month_count):
 
 
 def report_data(series_end):
-    try:
-        raw = RAW.read_text()
-    except FileNotFoundError as exc:
-        raise RuntimeError(f"{RAW} missing; run without --skip-pull first") from exc
-    prs = [p for p in parse_jsonl(raw, str(RAW)) if p["createdAt"][:7] <= series_end]
+    prs = [p for p in db.load_prs() if p["createdAt"][:7] <= series_end]
+    if not prs:
+        raise RuntimeError(f"{db.DB} has no PRs; run without --skip-pull first")
     by_month = defaultdict(list)
     for p in prs:
         by_month[p["createdAt"][:7]].append(p)
@@ -154,47 +160,77 @@ def report_data(series_end):
     return data
 
 
-def build(series_end):
+def build(series_end, template=None):
     data = {**report_data(series_end), "stack": stack.stack_data(series_end)}
-    html = (ROOT / "template.html").read_text().replace("/*__DATA__*/null", json.dumps(data))
-    (ROOT / "index.html").write_text(html)
+    template = template if template is not None else (ROOT / "template.html").read_text()
+    (ROOT / "index.html").write_text(template.replace("/*__DATA__*/null", json.dumps(data)))
     print(json.dumps({"seriesEnd": series_end, "totalPrs": data["totalPrs"], "multiplier": data["multiplier"]}))
 
 
-def publish(series_end):
-    def git(*args):
-        return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
+def git(*args):
+    result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()[:300]}")
+    return result.stdout
 
-    if not git("status", "--porcelain", "--", "index.html").strip():
+
+def publish(series_end):
+    """Commit index.html built from the committed template, push it, then restore the local preview build."""
+    if git("branch", "--show-current").strip() != "main":
+        raise RuntimeError("publish runs only on main")
+    git("fetch", "origin", "main")
+    if git("rev-list", "--count", "HEAD..origin/main").strip() != "0":
+        raise RuntimeError("origin/main has commits this checkout lacks; pull before publishing")
+    build(series_end, git("show", "HEAD:template.html"))
+    changed = subprocess.run(["git", "-C", str(ROOT), "diff", "--quiet", "HEAD", "--", "index.html"]).returncode
+    if changed:
+        git("commit", "--only", "-m", f"Refresh data through {series_end}", "--", "index.html")
+    if git("rev-list", "--count", "origin/main..HEAD").strip() != "0":
+        git("push", "origin", "HEAD:main")
+        print(f"published data through {series_end}")
+    else:
         print("index.html unchanged; nothing to publish")
-        return
-    git("add", "index.html")
-    git("commit", "-m", f"Refresh data through {series_end}")
-    git("push", "origin", "HEAD")
-    print("published")
+    if git("status", "--porcelain", "--", "template.html").strip():
+        build(series_end)
+        print("rebuilt local index.html from uncommitted template.html for preview")
 
 
 def published_series_end():
-    match = re.search(r'"seriesEnd": "(\d{4}-\d{2})"', (ROOT / "index.html").read_text())
+    """Series end in index.html on origin/main, so a failed push is retried on the next run."""
+    try:
+        git("fetch", "origin", "main")
+        html = git("show", "origin/main:index.html")
+    except RuntimeError as exc:
+        print(f"cannot read published index.html: {exc}", file=sys.stderr)
+        return None
+    match = re.search(r'"seriesEnd": "(\d{4}-\d{2})"', html)
     return match.group(1) if match else None
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--if-stale", action="store_true",
-                        help="exit without network calls if index.html already covers the last complete month")
-    parser.add_argument("--skip-pull", action="store_true", help="rebuild from the cached pull")
-    parser.add_argument("--publish", action="store_true", help="commit and push index.html if it changed")
+                        help="exit if the published index.html already covers the last complete month")
+    parser.add_argument("--skip-pull", action="store_true", help="rebuild from the local database without pulling")
+    parser.add_argument("--publish", action="store_true",
+                        help="commit index.html built from the committed template.html and push it")
     args = parser.parse_args()
     series_end = last_complete_month(dt.date.today())
+    stamp = dt.datetime.now().isoformat(timespec="seconds")
     if args.if_stale and published_series_end() == series_end:
+        print(f"{stamp} already published through {series_end}")
         return
-    print(f"{dt.datetime.now().isoformat(timespec='seconds')} refreshing through {series_end}")
-    if not args.skip_pull:
+    print(f"{stamp} refreshing through {series_end}")
+    if args.skip_pull:
+        print("skipping pull; building from the local database")
+    elif args.if_stale and db.pulled_through() == series_end:
+        print(f"database already pulled through {series_end}; skipping pull")
+    else:
         pull(series_end)
-    build(series_end)
     if args.publish:
         publish(series_end)
+    else:
+        build(series_end)
 
 
 if __name__ == "__main__":

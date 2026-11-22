@@ -59,7 +59,6 @@
   .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
   .caveats { border-left: 3px solid var(--ai); padding: 4px 0 4px 18px; color: var(--muted); }
   .caveats li { margin: 6px 0; }
-  .caveats b { color: var(--text); }
   footer { color: var(--muted); font-size: 12px; margin-top: 60px; }
   .intro h1 { font-size: clamp(44px, 7vw, 72px); margin-top: 6px; }
   .intro .line { font-size: clamp(18px, 2.2vw, 22px); max-width: 720px; margin: 0 0 6px; }
@@ -350,7 +349,11 @@
   <section id="caveats">
     <div class="kicker">Read this before quoting the numbers</div>
     <h2>Caveats</h2>
-    <ul class="caveats" id="caveatList"></ul>
+    <ul class="caveats">
+      <li>I don't think PR count tells the whole story of an engineer's productivity or impact, but it is a non-trivial factor.</li>
+      <li>Last updated Dec 4th.</li>
+      <li>More code isn't always better code. I believe there's elegance in simplicity.</li>
+    </ul>
   </section>
   <footer id="foot"></footer>
 </main>
@@ -609,19 +612,6 @@ function renderReach() {
   el("text", { x: f.w - f.right + 6, y: yRate(0.5) + 4, fill: "var(--good)" }, svg).textContent = "50%";
 }
 
-function renderCaveats() {
-  const items = [
-    ["Lines changed overstates the gain.", `The headline counts merged PRs only, but post-AI PRs still include generated code, PRDs and design docs. PR count (${X.prsPerMonth}×) is the most conservative measure.`],
-    ["Merge rate is biased down.", `Recent PRs are still open. Post-AI merge rate is ${P.post.mergeRate}% vs ${P.baseline.mergeRate}% before.`],
-    ["History starts in Nov 2023.", "Work from 2019 to Oct 2023 isn't on this GitHub account, so the baseline is Dec 2024 to Nov 2025."],
-    ["This is a correlation.", "Team, projects and on-call load changed over the same period. AI is the most likely cause, not a proven one."],
-    ["Refreshed monthly.", `Data runs through the end of ${longMonth(DATA.seriesEnd)} and updates on the 1st of each month.`],
-  ];
-  document.getElementById("caveatList").innerHTML = items.map(([b, t]) => `<li><b>${b}</b> ${t}</li>`).join("");
-  document.getElementById("foot").textContent =
-    `Source: GitHub GraphQL search, author:greguezono type:pr, ${DATA.totalPrs} PRs. AI start = first commit with a "Co-Authored-By: Claude" trailer.`;
-}
-
 document.getElementById("baseLegend").textContent = `- - - pre-AI baseline: ${BASE} PRs/mo`;
 const ST = DATA.stack, PF = ST.profile;
 // Rendered strings come from build-time DATA; escape them anyway so a bad cache value cannot inject markup.
@@ -734,7 +724,9 @@ function renderStack() {
 
 document.getElementById("seriesEndLabel").textContent = longMonth(DATA.seriesEnd);
 renderIntro(); renderHeat(); renderPath(); renderLanguages(); renderStack();
-renderHero(); renderBars(); renderGap(); renderRate(); renderPhases(); renderReach(); renderCaveats();
+renderHero(); renderBars(); renderGap(); renderRate(); renderPhases(); renderReach();
+document.getElementById("foot").textContent =
+  `Source: GitHub GraphQL search, author:greguezono type:pr, ${DATA.totalPrs} PRs. AI start = first commit with a "Co-Authored-By: Claude" trailer.`;
 phoneQ.addEventListener("change", () => {
   for (const id of Object.keys(PHONE_VIEW)) document.getElementById(id).replaceChildren();
   renderBars(); renderGap(); renderRate(); renderReach(); renderStack(); renderPath();

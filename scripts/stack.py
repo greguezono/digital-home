@@ -1,8 +1,8 @@
 """Languages, frameworks and activity stats measured from Greg's GitHub history.
 
-Usage: python3 scripts/stack.py [--pull]
---pull refreshes the .cache files below with gh. Without it, prints the aggregate computed from the cache.
-refresh.py imports pull() and stack_data(). Output holds only names and counts, never repo or file names.
+Usage: python3 scripts/stack.py [--series-end YYYY-MM]   print the aggregate computed from the local database
+refresh.py imports pull() and stack_data(); pull() only fetches, and refresh.py saves the result with db.py.
+Output holds only names and counts, never repo or file names.
 """
 import argparse
 import base64
@@ -11,15 +11,9 @@ import subprocess
 import sys
 import time
 from collections import defaultdict
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / ".cache"
-PR_FILES = CACHE / "pr-files.jsonl"
-MANIFESTS = CACHE / "repo-manifests.json"
-OWNED = CACHE / "owned-repos.json"
-PROFILE = CACHE / "profile.json"
-PRS = CACHE / "prs.jsonl"
+import db
+
 CALENDAR_START = "2023-11-01"
 MONTHLY_LANGUAGES = ["Java", "TypeScript", "Python", "SQL", "Terraform", "Shell"]
 AUTHOR = "greguezono"
@@ -91,21 +85,21 @@ def months(lo, hi):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def pull_pr_files(series_end):
-    """Re-pull the last cached month onward; earlier months are immutable enough to keep."""
+def files_start_month():
+    """Re-pull file lists from the last stored month onward; earlier months are immutable enough to keep."""
+    return max((r["createdAt"][:7] for r in db.load_pr_files()), default=HISTORY_START)
+
+
+def pull_pr_files(start, series_end):
     import datetime as dt
-    cached = [json.loads(line) for line in PR_FILES.read_text().splitlines() if line.strip()] if PR_FILES.exists() else []
-    start = max((r["createdAt"][:7] for r in cached), default=HISTORY_START)
-    rows = [r for r in cached if r["createdAt"][:7] < start]
+    rows = []
     for month in months(start, series_end):
         first = dt.date.fromisoformat(month + "-01")
         last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
         out = gh(["api", "graphql", "--paginate", "-f", f"q=author:{AUTHOR} type:pr created:{first}..{last}",
                   "-f", f"query={QUERY}", "--jq", JQ])
-        rows += [json.loads(line) for line in (out or "").splitlines() if line.strip()]
-    CACHE.mkdir(exist_ok=True)
-    PR_FILES.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
-    print(f"pulled files for {len(rows)} PRs", file=sys.stderr)
+        rows += [db.parse_json(line, f"gh files output for {month}") for line in (out or "").splitlines() if line.strip()]
+    print(f"pulled files for {len(rows)} PRs from {start}", file=sys.stderr)
     return rows
 
 
@@ -118,13 +112,13 @@ def pull_manifests(repos):
             if raw and raw.strip():
                 texts.append(base64.b64decode(raw.strip()).decode("utf-8", "ignore").lower())
         manifests[repo] = "\n".join(texts)
-    MANIFESTS.write_text(json.dumps(manifests))
     print(f"read manifests for {len(manifests)} repos", file=sys.stderr)
+    return manifests
 
 
 def pull_owned():
     out = gh(["repo", "list", AUTHOR, "--limit", "200", "--json", "nameWithOwner,isFork,createdAt,languages"])
-    OWNED.write_text(out or "[]")
+    return db.parse_json(out or "[]", "gh repo list")
 
 
 def pull_profile(series_end):
@@ -135,18 +129,22 @@ def pull_profile(series_end):
                  f'to:"{year}-12-31T23:59:59Z"){{contributionCalendar{{weeks{{contributionDays{{date contributionCount}}}}}}}}}}}}')
         out = gh(["api", "graphql", "-f", f"query={query}", "--jq",
                   ".data.user.contributionsCollection.contributionCalendar.weeks[].contributionDays[]|[.date,.contributionCount]"])
-        days.update({d: n for d, n in map(json.loads, (out or "").splitlines())})
+        days.update(db.parse_json(line, f"calendar {year}") for line in (out or "").splitlines())
     reviewed = gh(["api", "graphql", "-f",
                    f'query={{search(query:"reviewed-by:{AUTHOR} -author:{AUTHOR} type:pr",type:ISSUE,first:1){{issueCount}}}}',
                    "--jq", ".data.search.issueCount"])
-    PROFILE.write_text(json.dumps({"days": days, "reviewed": int(reviewed or 0)}))
+    if not days or reviewed is None:
+        raise RuntimeError("GitHub returned an empty contribution calendar or review count")
+    return {"days": days, "reviewed": int(reviewed)}
 
 
-def pull(series_end):
-    rows = pull_pr_files(series_end)
-    pull_manifests({r["repo"] for r in rows})
-    pull_owned()
-    pull_profile(series_end)
+def pull(series_end, prs):
+    """Fetch everything stack_data() needs. Returns keyword arguments for db.save_snapshot()."""
+    start = files_start_month()
+    pr_files = pull_pr_files(start, series_end)
+    return {"pr_files": pr_files, "files_from_month": start,
+            "manifests": pull_manifests({p["repo"] for p in prs}),
+            "owned": pull_owned(), "profile": pull_profile(series_end)}
 
 
 def language_of(path):
@@ -169,10 +167,9 @@ def tier(prs, top, repos):
 
 
 def stack_data(series_end):
-    rows = [json.loads(line) for line in PR_FILES.read_text().splitlines() if line.strip()]
-    rows = [r for r in rows if r["createdAt"][:7] <= series_end]
-    manifests = json.loads(MANIFESTS.read_text())
-    owned = json.loads(OWNED.read_text())
+    rows = [r for r in db.load_pr_files() if r["createdAt"][:7] <= series_end]
+    manifests = db.load_manifests()
+    owned = db.load_owned()
 
     lang = defaultdict(lambda: {"prs": 0, "lines": 0, "repos": set(), "first": "9999", "last": "0000"})
     fw = defaultdict(lambda: {"prs": 0, "repos": set(), "first": "9999", "last": "0000"})
@@ -247,19 +244,19 @@ def is_test(path):
 def profile_stats(rows, series_end):
     import datetime as dt
     import statistics as st
-    prs = [p for p in map(json.loads, PRS.read_text().splitlines()) if p["createdAt"][:7] <= series_end]
+    prs = [p for p in db.load_prs() if p["createdAt"][:7] <= series_end]
     merged = [p for p in prs if p["mergedAt"]]
     hours = [(dt.datetime.fromisoformat(p["mergedAt"][:-1]) - dt.datetime.fromisoformat(p["createdAt"][:-1]))
              .total_seconds() / 3600 for p in merged]
     lines = [(is_test(f), a + d) for r in rows for f, a, d in r["files"]]
-    profile = json.loads(PROFILE.read_text())
+    profile = db.load_profile()
     days = {d: n for d, n in profile["days"].items() if CALENDAR_START <= d and d[:7] <= series_end}
     streak = best = 0
     for d in sorted(days):
         streak = streak + 1 if days[d] else 0
         best = max(best, streak)
     weekday = sum(n for d, n in days.items() if dt.date.fromisoformat(d).weekday() < 5)
-    busiest = max(days, key=days.get)
+    busiest = max(days, key=lambda d: days[d])
     return {
         "prs": len(prs), "merged": len(merged), "commits": sum(p["commits"] for p in prs),
         "additions": sum(p["additions"] for p in prs), "deletions": sum(p["deletions"] for p in prs),
@@ -275,11 +272,8 @@ def profile_stats(rows, series_end):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--pull", action="store_true")
-    parser.add_argument("--series-end", default="2026-10")
+    parser.add_argument("--series-end", default=db.pulled_through())
     args = parser.parse_args()
-    if args.pull:
-        pull(args.series_end)
     data = stack_data(args.series_end)
     data["profile"].pop("days")
     print(json.dumps(data, indent=1))
