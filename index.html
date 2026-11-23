@@ -63,11 +63,20 @@
   footer { color: var(--muted); font-size: 12px; margin-top: 60px; }
   .intro h1 { font-size: clamp(44px, 7vw, 72px); margin-top: 6px; }
   .intro .line { font-size: clamp(18px, 2.2vw, 22px); max-width: 720px; margin: 0 0 6px; }
-  #numbers .stats { grid-template-columns: repeat(3, 1fr); margin-top: 24px; }
+  #numbers h2 span { color: var(--muted); font-size: .65em; font-weight: 600; white-space: nowrap; }
+  #numbers .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; margin-top: 24px; }
+  #numbers .stat {
+    display: flex; flex-direction: column; gap: 8px;
+    border-top-color: rgba(255,179,71,.35);
+    background: linear-gradient(160deg, rgba(255,179,71,.07), transparent 65%), var(--panel);
+  }
+  @media (max-width: 1000px) {
+    #numbers .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .pathTitle { font-size: 22px; margin-top: 36px; }
   .intro .path { margin-top: 12px; }
   .pathNote { margin-top: 18px; }
-  #numbers .stat b { font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em;
+  #numbers .stat b { font-size: clamp(32px, 3.5vw, 44px); line-height: 1.05; font-weight: 800; letter-spacing: -.03em;
                    background: linear-gradient(120deg, var(--ai), var(--ai2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   #numbers .stat b small { font-size: .5em; letter-spacing: 0; }
   #numbers .stat b i { font-style: normal; }
@@ -129,7 +138,6 @@
   .part { margin-top: 80px; border-top: 1px solid var(--line); padding-top: 48px; }
   .part h2 { font-size: clamp(30px, 4vw, 44px); }
   @media (max-width: 760px) {
-    #numbers .stats { grid-template-columns: 1fr 1fr; }
     #numbers .stat b { font-size: 30px; }
     #numbers .stat b small { display: block; }
     .yrow, .role, .years { grid-template-columns: 1fr; gap: 6px; }
@@ -223,54 +231,38 @@
   <section class="top intro" id="about">
     <div class="kicker"><a href="https://www.linkedin.com/in/greg-uezono" rel="me">LinkedIn</a> · <a href="https://github.com/greguezono" rel="me">GitHub</a></div>
     <h1>Greg Uezono</h1>
+    <p class="line">Software Engineer on the Risk Engineering and AI Central Team at Flex.</p>
     <p class="line">Fullstack engineer: React and TypeScript on the frontend, Java, Python and SQL behind it, and lately AI agents alongside me.</p>
     <h2 class="pathTitle">From UC Berkeley to Silicon Valley and beyond</h2>
     <div class="path" id="pathRows"></div>
     <p class="lede pathNote">Veeva and Brydge code lived in company GitHub accounts. My public record starts at Flex in November 2023, so every number below covers that stretch: measured, not claimed.</p>
-    <nav class="jump" aria-label="Sections"><a href="#numbers">By the numbers</a><a href="#languages">Languages and tools</a><a href="#setup">Agentic setup</a><a href="#ai">Building with AI</a></nav>
+    <nav class="jump" aria-label="Sections"><a href="#numbers">By the numbers</a><a href="#setup">Agentic setup</a><a href="#ai">Building with AI</a><a href="#languages">Languages and tools</a></nav>
   </section>
 
   <section id="numbers">
     <div class="kicker">01 · By the numbers</div>
-    <h2>Three years on GitHub</h2>
+    <h2>Three years on GitHub <span>[2023–2026]</span></h2>
+    <p class="lede">These metrics cover my time at Flex only. GitHub activity from prior roles is not disclosed here.</p>
     <div class="stats" id="introStats"></div>
     <div class="card"><div class="head"><b>Every day since Nov 2023</b><span id="heatCaption"></span></div><div id="heat"></div>
       <div class="legend"><span>less</span><span class="ramp" id="heatRamp"></span><span>more</span><span id="heatWeekday"></span></div></div>
   </section>
 
-  <section id="languages">
-    <div class="kicker">02 · Languages and tools</div>
-    <h2>What I write</h2>
-    <p class="lede">Veeva and Brydge years are listed from memory; Flex years are measured from every pull request.</p>
-    <div class="eras">
-      <div class="era"><span>Veeva Systems · 2020–2022</span><b>Java · JavaScript</b><em>Not on GitHub</em></div>
-      <div class="era"><span>Brydge · 2022–2023</span><b>Solidity · TypeScript</b><em>Not on GitHub</em></div>
-      <div class="era now"><span>Flex · 2023–now</span><b>Java · SQL · Python · TypeScript</b><em id="flexEraNote"></em></div>
-    </div>
-    <div class="card" id="langBars"></div>
-    <div class="card"><div class="head"><b>Every month, by language</b><span id="stackCaption"></span></div>
-      <svg id="stackChart" viewBox="0 0 1000 300"></svg><div class="legend" id="stackLegend"></div></div>
-    <div class="two">
-      <div class="card"><div class="head"><b>Daily stack</b><span>top 12 · PRs in repos that use it</span></div><div class="chips" id="toolsDaily"></div></div>
-      <div class="card"><div class="head"><b>Regular</b><span>10+ PRs</span></div><div class="chips" id="toolsRegular"></div></div>
-    </div>
-  </section>
-
   <section id="setup">
-    <div class="kicker">03 · Agentic setup</div>
+    <div class="kicker">02 · Agentic setup</div>
     <h2>How I work with agents</h2>
     <div class="setup">
       <div><span>Terminal</span><b>Rex</b><em>beta</em></div>
       <div><span>Harness</span><b>pi</b><em>coding agent</em></div>
       <div><span>Gateway</span><b>LiteLLM</b><em>one door to every provider</em></div>
-      <div><span>Driver</span><b>Opus 5-5</b><em>plans, integrates, decides</em></div>
+      <div><span>Orchestrator</span><b>Opus 5-5</b><em>plans, integrates, decides</em></div>
       <div><span>Subagents</span><b>Sol · Sonnet</b><em>review · implementation</em></div>
     </div>
     <div class="flow">Rex pane → pi (Opus 5-5) → LiteLLM → subagents: Sol (planning and review), Sonnet (implementation)</div>
   </section>
 
   <section class="part" id="ai">
-    <div class="kicker">04 · Building with AI</div>
+    <div class="kicker">03 · Building with AI</div>
     <h2>What agents did to my output</h2>
     <p class="lede">My own GitHub output since my first Claude-attributed commit in December 2025.</p>
   </section>
@@ -337,12 +329,30 @@
     </div>
   </section>
 
+  <section id="languages">
+    <div class="kicker">04 · Languages and tools</div>
+    <h2>What I write</h2>
+    <p class="lede">Veeva and Brydge years are listed from memory; Flex years are measured from every pull request.</p>
+    <div class="eras">
+      <div class="era"><span>Veeva Systems · 2020–2022</span><b>Java · JavaScript</b><em>Not on GitHub</em></div>
+      <div class="era"><span>Brydge · 2022–2023</span><b>Solidity · TypeScript</b><em>Not on GitHub</em></div>
+      <div class="era now"><span>Flex · 2023–now</span><b>Java · SQL · Python · TypeScript</b><em id="flexEraNote"></em></div>
+    </div>
+    <div class="card" id="langBars"></div>
+    <div class="card"><div class="head"><b>Every month, by language</b><span id="stackCaption"></span></div>
+      <svg id="stackChart" viewBox="0 0 1000 300"></svg><div class="legend" id="stackLegend"></div></div>
+    <div class="two">
+      <div class="card"><div class="head"><b>Daily stack</b><span>top 12 · PRs in repos that use it</span></div><div class="chips" id="toolsDaily"></div></div>
+      <div class="card"><div class="head"><b>Regular</b><span>10+ PRs</span></div><div class="chips" id="toolsRegular"></div></div>
+    </div>
+  </section>
+
   <section id="caveats">
-    <div class="kicker">AI · 06 · Read this before quoting the numbers</div>
+    <div class="kicker">Read this before quoting the numbers</div>
     <h2>Caveats</h2>
     <ul class="caveats" id="caveatList"></ul>
-    <footer id="foot"></footer>
   </section>
+  <footer id="foot"></footer>
 </main>
 <div id="personal" class="off" role="tabpanel" aria-labelledby="tab-personal"></div>
 <div id="wash" aria-hidden="true"></div>
@@ -617,7 +627,7 @@ const ST = DATA.stack, PF = ST.profile;
 // Rendered strings come from build-time DATA; escape them anyway so a bad cache value cannot inject markup.
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const ROLES = [
-  ["Flex", "https://getflex.com", "Senior Software Engineer", "2023-11", null],
+  ["Flex", "https://getflex.com", "Software Engineer", "2023-11", null],
   ["Brydge (now Brellium)", "https://www.brellium.com", "Founding Software Engineer", "2022-06", "2023-06"],
   ["Veeva Systems", "https://www.veeva.com", "Software Engineer", "2020-04", "2022-05"],
   ["UC Berkeley", "https://www.berkeley.edu", "B.A. Computer Science", "2016-08", "2020-05"],
@@ -631,9 +641,7 @@ function renderIntro() {
   const stats = [
     [PF.commits, "", `commits across ${PF.prs} pull requests`],
     [PF.additions, ` <small>/ −${k(PF.deletions)}</small>`, "lines added / deleted", k],
-    [PF.reviewed, "", "teammates' PRs reviewed"],
     [PF.medianHoursToMerge, " h", `median time from open to merge · ${PF.mergedSameDay} merged same day`, n => n.toFixed(1)],
-    [Math.round(PF.testLineShare * 100), "%", `of changed lines are tests · ${Math.round(PF.prsWithTests * 100)}% of PRs ship with tests`],
     [PF.contributions, "", `contributions since Nov 2023 · ${PF.activeDays} active days`],
   ];
   document.getElementById("introStats").innerHTML = stats.map(([n, suffix, label], i) =>
