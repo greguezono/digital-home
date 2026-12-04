@@ -5,7 +5,8 @@ The series ends at the last complete calendar month, so a run on the 1st covers 
 The pull re-fetches only months from the oldest open PR or the last REPULL_MONTHS pulled months onward (--full: all),
 with a timeout per gh call.
 The pull goes to ~/code/local-crons/db/digital-home.db (see db.py); the page is built only from that database.
---publish builds from the committed template.html and commits only index.html, so uncommitted edits never ship.
+--publish builds from the committed template.html and commits only index.html and cards/ (profile README cards),
+so uncommitted edits never ship.
 """
 import argparse
 import datetime as dt
@@ -182,7 +183,9 @@ def report_data(series_end):
 
 
 def build(series_end, template=None):
+    from profile_card import write_cards  # profile_card imports this module
     data = {**report_data(series_end), "stack": stack.stack_data(series_end)}
+    write_cards(data)
     template = template if template is not None else (ROOT / "template.html").read_text()
     (ROOT / "index.html").write_text(template.replace("/*__DATA__*/null", json.dumps(data)))
     print(json.dumps({"seriesEnd": series_end, "totalPrs": data["totalPrs"], "multiplier": data["multiplier"]}))
@@ -196,16 +199,17 @@ def git(*args):
 
 
 def publish(series_end):
-    """Commit index.html built from the committed template, push it, then restore the local preview build."""
+    """Commit index.html and the profile cards built from the committed template, push them, then restore the local preview build."""
     if git("branch", "--show-current").strip() != "main":
         raise RuntimeError("publish runs only on main")
     git("fetch", "origin", "main")
     if git("rev-list", "--count", "HEAD..origin/main").strip() != "0":
         raise RuntimeError("origin/main has commits this checkout lacks; pull before publishing")
     build(series_end, git("show", "HEAD:template.html"))
-    changed = subprocess.run(["git", "-C", str(ROOT), "diff", "--quiet", "HEAD", "--", "index.html"]).returncode
-    if changed:
-        git("commit", "--only", "-m", f"Refresh data through {series_end}", "--", "index.html")
+    published = ["index.html", "cards"]
+    git("add", "--", *published)
+    if git("diff", "--cached", "--name-only", "HEAD", "--", *published).strip():
+        git("commit", "--only", "-m", f"Refresh data through {series_end}", "--", *published)
     if git("rev-list", "--count", "origin/main..HEAD").strip() != "0":
         git("push", "origin", "HEAD:main")
         print(f"published data through {series_end}")

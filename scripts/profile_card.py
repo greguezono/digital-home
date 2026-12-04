@@ -1,7 +1,8 @@
 """Write the GitHub profile README chart cards from the cached PR pull.
 
 Usage: python3 scripts/profile_card.py [--out DIR]
-Writes digital-home-{wide,compact}-{dark,light}.svg. The wide card fills a desktop profile; the compact card stays
+Writes digital-home-{wide,compact}-{dark,light}.svg into cards/, which Pages serves to the profile README;
+refresh.py writes them on every build. The wide card fills a desktop profile; the compact card stays
 legible at the ~308 px a phone gives the README image. No network calls: run refresh.py first if the cache is stale.
 """
 import argparse
@@ -214,17 +215,22 @@ def compact(data, t):
     return svg.render()
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=ROOT.parent / "greguezono" / "assets")
-    args = parser.parse_args()
-    data = report_data(last_complete_month(dt.date.today()))
-    args.out.mkdir(parents=True, exist_ok=True)
+CARDS = ROOT / "cards"
+
+
+def write_cards(data, out=CARDS):
+    out.mkdir(parents=True, exist_ok=True)
     for name, t in THEMES.items():
         for kind, render in (("wide", wide), ("compact", compact)):
-            path = args.out / f"digital-home-{kind}-{name}.svg"
-            path.write_text(render(data, t))
-            print(path)
+            (out / f"digital-home-{kind}-{name}.svg").write_text(render(data, t))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, default=CARDS)
+    args = parser.parse_args()
+    write_cards(report_data(last_complete_month(dt.date.today())), args.out)
+    print(args.out)
 
 
 if __name__ == "__main__":
