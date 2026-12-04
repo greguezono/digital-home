@@ -62,7 +62,7 @@
   footer { color: var(--muted); font-size: 12px; margin-top: 60px; }
   .intro h1 { font-size: clamp(44px, 7vw, 72px); margin-top: 6px; }
   .intro .line { font-size: clamp(18px, 2.2vw, 22px); max-width: 720px; margin: 0 0 6px; }
-  #numbers h2 span { color: var(--muted); font-size: .65em; font-weight: 600; white-space: nowrap; }
+  #numbers h2 #spanYears { color: var(--muted); font-size: .65em; font-weight: 600; white-space: nowrap; }
   #numbers .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; margin-top: 24px; }
   #numbers .stat {
     display: flex; flex-direction: column; gap: 8px;
@@ -88,10 +88,11 @@
   .head:first-child { margin-top: 0; }
   .head b { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; }
   .head span { color: var(--muted); font-size: 12.5px; }
+  .head b span { color: inherit; font-size: inherit; }
   .yrow { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: center; margin: 8px 0; }
   .yrow > span { color: var(--muted); font-size: 12px; }
   .yrow > span b { display: block; color: var(--text); font-size: 15px; }
-  .cells { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+  .cells { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(var(--cols, 53), minmax(0, 1fr)); gap: 3px; }
   .cells i { display: block; aspect-ratio: 1; border-radius: 2px; }
   .ramp { display: inline-flex; gap: 3px; }
   .ramp i { width: 11px; height: 11px; border-radius: 2px; display: block; }
@@ -234,16 +235,16 @@
     <p class="line">Fullstack engineer: React and TypeScript on the frontend, Java, Python and SQL behind it, and lately AI agents alongside me.</p>
     <h2 class="pathTitle">From UC Berkeley to Silicon Valley and beyond</h2>
     <div class="path" id="pathRows"></div>
-    <p class="lede pathNote">Veeva and Brydge code lived in company GitHub accounts. My public record starts at Flex in November 2023, so every number below covers that stretch: measured, not claimed.</p>
+    <p class="lede pathNote">Veeva and Brydge code lived in company GitHub accounts. My public record starts at Flex in <span id="startLong"></span>, so every number below covers that stretch: measured, not claimed.</p>
     <nav class="jump" aria-label="Sections"><a href="#numbers">By the numbers</a><a href="#setup">Agentic setup</a><a href="#ai">Building with AI</a><a href="#languages">Languages and tools</a></nav>
   </section>
 
   <section id="numbers">
     <div class="kicker">01 · By the numbers</div>
-    <h2>Three years on GitHub <span>[2023–2026]</span></h2>
+    <h2><span id="spanWords"></span> on GitHub <span id="spanYears"></span></h2>
     <p class="lede">These metrics cover my time at Flex only. GitHub activity from prior roles is not disclosed here.</p>
     <div class="stats" id="introStats"></div>
-    <div class="card"><div class="head"><b>Every day since Nov 2023</b><span id="heatCaption"></span></div><div id="heat"></div>
+    <div class="card"><div class="head"><b>Every day since <span id="startShort"></span></b><span id="heatCaption"></span></div><div id="heat"></div>
       <div class="legend"><span>less</span><span class="ramp" id="heatRamp"></span><span>more</span><span id="heatWeekday"></span></div></div>
   </section>
 
@@ -263,18 +264,18 @@
   <section class="part" id="ai">
     <div class="kicker">03 · Building with AI</div>
     <h2>What agents did to my output</h2>
-    <p class="lede">My own GitHub output since my first Claude-attributed commit in December 2025.</p>
+    <p class="lede">My own GitHub output since my first Claude-attributed commit in <span id="firstAiLong"></span>.</p>
   </section>
 
   <section id="timeline">
-    <div class="kicker">AI · Output · Nov 2023 – <span id="seriesEndLabel"></span></div>
+    <div class="kicker">AI · Output · <span id="barStartLabel"></span> – <span id="seriesEndLabel"></span></div>
     <h2>Every month, every PR</h2>
-    <p class="lede">Number above each bar is PRs opened that month. Color shows how big the typical PR was: grey is pre-AI, hot amber is huge. <span class="hover-only">Hover</span><span class="tap-only">Tap</span> a bar for details.</p>
+    <p class="lede">Number above each bar is PRs opened that month. Color shows how big the typical PR was: grey is pre-AI, hot amber is huge.<span id="barWindowNote"></span> <span class="hover-only">Hover</span><span class="tap-only">Tap</span> a bar for details.</p>
     <div class="card"><svg id="barChart" viewBox="0 0 1000 380"></svg>
       <div class="legend">
-        <span><i class="sw" style="background:var(--pre)"></i>Pre-AI</span>
+        <span id="legendPre"><i class="sw" style="background:var(--pre)"></i>Pre-AI</span>
         <span><i class="sw" style="background:linear-gradient(90deg,#7a5a2a,var(--ai),var(--ai2))"></i>Post-AI, colored by median lines added</span>
-        <span>┆ dashed line: first Claude-attributed commit</span>
+        <span id="legendAiLine">┆ dashed line: first Claude-attributed commit</span>
         <span id="baseLegend"></span>
       </div>
     </div>
@@ -351,7 +352,7 @@
     <h2>Caveats</h2>
     <ul class="caveats">
       <li>I don't think PR count tells the whole story of an engineer's productivity or impact, but it is a non-trivial factor.</li>
-      <li>Last updated Dec 4th.</li>
+      <li id="lastUpdated" hidden></li>
       <li>More code isn't always better code. I believe there's elegance in simplicity.</li>
     </ul>
   </section>
@@ -365,6 +366,7 @@
 const DATA = /*__DATA__*/null;
 const NS = "http://www.w3.org/2000/svg";
 const M = DATA.monthly;
+const BAR_MONTHS = 36, W36 = M.slice(-BAR_MONTHS);
 const P = DATA.phases;
 const X = DATA.multiplier;
 const BASE = P.baseline.prsPerMonth;
@@ -423,26 +425,45 @@ function frame(svg, { left = 44, right = 16, top = 24, bottom = 36 } = {}) {
   return { w, h, left, right, top, bottom, iw: w - left - right, ih: h - top - bottom };
 }
 
-function yAxis(svg, f, max, ticks, suffix = "") {
-  const g = el("g", { class: "axis" }, svg);
-  for (const v of ticks) {
+// Shared chart helpers: tick steps and label density come from the data, never from hardcoded counts.
+// niceTicks(max, target): ticks 0..top in 1/2/5 x 10^n steps, about `target` of them; the last tick is the axis top.
+function niceTicks(max, target = 5) {
+  const raw = Math.max(max, 1) / target, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw - 1e-9));
+  return Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => i * step);
+}
+// fitLabels(candidates, slot, chars, must): indices that can carry a `chars`-wide label without touching a neighbour.
+// `must` indices go first (in priority order), then candidates from the right (newest first).
+const charW = () => (phoneQ.matches ? 8.6 : 6.8);
+function fitLabels(candidates, slot, chars, must = []) {
+  const need = Math.max(1, Math.ceil((chars * charW() + 2) / slot)), kept = new Set();
+  for (const i of [...must, ...candidates]) {
+    if (i >= 0 && ![...kept].some(j => Math.abs(i - j) < need)) kept.add(i);
+  }
+  return kept;
+}
+
+// ticks closer together than minGap px are thinned; `avoid` drops a tick that would collide with a reference label
+function yAxis(svg, f, max, ticks, suffix = "", avoid = null) {
+  const g = el("g", { class: "axis" }, svg), minGap = phoneQ.matches ? 36 : 22;
+  const gap = ticks.length > 1 ? ((ticks[1] - ticks[0]) / max) * f.ih : f.ih, k = Math.max(1, Math.ceil(minGap / gap - 1e-9));
+  for (const v of ticks.filter((_, i) => i % k === 0)) {
     const y = f.top + f.ih - (v / max) * f.ih;
+    if (avoid != null && Math.abs(v - avoid) / max * f.ih < (phoneQ.matches ? 18 : 14)) continue;
     el("line", { x1: f.left, x2: f.w - f.right, y1: y, y2: y, "stroke-dasharray": "2 4" }, g);
     el("text", { x: f.left - 8, y: y + 4, "text-anchor": "end" }, g).textContent = v + suffix;
   }
 }
 
-function xLabels(svg, f, items, xOf) {
-  items.forEach((d, i) => {
-    const gap = phoneQ.matches ? Math.ceil(items.length / 8) : 2;
-    const nearAi = Math.abs(items.findIndex(x => x.month === firstAiMonth) - i) <= gap && d.month !== firstAiMonth;
-    const nearEnd = items.length - 1 - i <= gap && i !== items.length - 1;
-    if ((d.month.endsWith("-01") && !nearAi && !nearEnd) || i === items.length - 1 || d.month === firstAiMonth) {
-      const t = el("text", { x: xOf(i), y: f.h - 12, "text-anchor": "middle" }, svg);
-      t.textContent = monthLabel(d.month);
-      if (d.month === firstAiMonth) t.setAttribute("fill", "var(--ai)");
-    }
-  });
+// January labels plus the first AI month and the last month, thinned by slot width
+function xLabels(svg, f, items, xOf, slot, { ai = true, y = f.h - 12 } = {}) {
+  const last = items.length - 1, aiI = ai ? items.findIndex(d => d.month === firstAiMonth) : -1;
+  const jan = items.map((d, i) => i).filter(i => items[i].month.endsWith("-01")).reverse();
+  for (const i of fitLabels(jan, slot, 6, [last, aiI])) {
+    const t = el("text", { x: xOf(i), y, "text-anchor": "middle" }, svg);
+    t.textContent = monthLabel(items[i].month);
+    if (i === aiI) t.setAttribute("fill", "var(--ai)");
+  }
 }
 
 function renderHero() {
@@ -471,21 +492,28 @@ function countUpHero() {
 
 function renderBars() {
   const svg = document.getElementById("barChart"), f = frame(svg, phoneQ.matches ? { top: 52 } : {});
-  const max = Math.ceil((Math.max(...M.map(d => d.prs)) + 8) / 20) * 20;
-  const slot = f.iw / M.length, bw = slot * 0.72;
+  const W = W36, n = W.length;
+  const peakPrs = Math.max(...W.map(d => d.prs)), peakI = W.findIndex(d => d.prs === peakPrs);
+  const ticks = niceTicks(Math.max(peakPrs + 8, BASE + 4), 7), max = ticks[ticks.length - 1];
+  const slot = f.iw / n, bw = slot * 0.72;
   const xOf = i => f.left + i * slot + slot / 2;
-  const aiIndex = M.findIndex(d => isAi(d.month)), peakPrs = Math.max(...M.map(d => d.prs));
-  const band = (from, to, label, fill, row = 0) => {
-    const x1 = f.left + from * slot, x2 = f.left + (to + 1) * slot;
+  const markerI = W.findIndex(d => d.month === firstAiMonth);   // -1: first AI month is outside the window
+  const band = (p, label, fill, row = 0) => {
+    // clip the phase to the window; a phase wholly outside it is omitted
+    const lo = W.findIndex(d => d.month >= p.from), hi = W.map(d => d.month <= p.to).lastIndexOf(true);
+    if (lo < 0 || hi < lo) return;
+    const x1 = f.left + lo * slot, x2 = f.left + (hi + 1) * slot;
     el("rect", { x: x1, y: f.top, width: x2 - x1, height: f.ih, fill }, svg);
+    if (x2 - x1 < label.length * charW() + 12) return;
     // phone band labels sit above the plot, clear of the tallest value labels
     el("text", { x: x1 + (phoneQ.matches ? 3 : 8), y: phoneQ.matches ? f.top + 2 - (1 - row) * 17 : f.top + 14, fill: "var(--muted)" }, svg).textContent = label;
   };
-  const idx = m => M.findIndex(d => d.month === m);
-  band(idx(P.bigger.from), idx(P.bigger.to), "Bigger PRs", "rgba(255,179,71,.05)");
-  band(idx(P.more.from), idx(P.more.to), "More PRs", "rgba(255,107,61,.07)", phoneQ.matches ? 1 : 0);
-  yAxis(svg, f, max, [0, 20, 40, 60, 80, 100].filter(v => v <= max && Math.abs(v - BASE) >= 6));
-  M.forEach((d, i) => {
+  band(P.bigger, "Bigger PRs", "rgba(255,179,71,.05)");
+  band(P.more, "More PRs", "rgba(255,107,61,.07)", phoneQ.matches ? 1 : 0);
+  yAxis(svg, f, max, ticks, "", BASE);
+  const countDigits = String(peakPrs).length;
+  const counts = fitLabels(W.map((d, i) => i).reverse(), slot, countDigits, [n - 1, peakI, markerI]);
+  W.forEach((d, i) => {
     const h = (d.prs / max) * f.ih;
     const r = el("rect", {
       class: "grow", x: xOf(i) - bw / 2, y: f.top + f.ih - h, width: bw, height: Math.max(h, 0.5), rx: 2,
@@ -493,7 +521,7 @@ function renderBars() {
       style: `transition-delay:${i * 25}ms`,
     }, svg);
     tipOn(r, () => monthTip(d));
-    if (!phoneQ.matches || i % 3 === M.length % 3 || i === aiIndex || d.prs === peakPrs) el("text", {
+    if (counts.has(i)) el("text", {
       class: "count", x: xOf(i), y: f.top + f.ih - h - 5, "text-anchor": "middle",
       fill: isAi(d.month) ? "var(--text)" : "var(--muted)", style: `transition-delay:${400 + i * 25}ms`,
     }, svg).textContent = d.prs;
@@ -501,11 +529,15 @@ function renderBars() {
   const baseY = f.top + f.ih - (BASE / max) * f.ih;
   el("line", { x1: f.left, x2: f.w - f.right, y1: baseY, y2: baseY, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "6 4" }, svg);
   el("text", { x: f.left - 8, y: baseY + 4, "text-anchor": "end", fill: "var(--text)" }, svg).textContent = BASE;
-  const ax = f.left + aiIndex * slot;
-  el("line", { x1: ax, x2: ax, y1: f.top - 8, y2: f.top + f.ih, stroke: "var(--ai)", "stroke-dasharray": "4 4", "stroke-width": 1.5 }, svg);
-  const lbl = el("text", { x: ax - 6, y: f.top - 12, "text-anchor": "end", fill: "var(--ai)" }, svg);
-  lbl.textContent = phoneQ.matches ? "first Claude" : `${DATA.firstAiDate} · first Claude commit`;
-  xLabels(svg, f, M, xOf);
+  if (markerI >= 0) {
+    const ax = f.left + markerI * slot;
+    el("line", { x1: ax, x2: ax, y1: f.top - 8, y2: f.top + f.ih, stroke: "var(--ai)", "stroke-dasharray": "4 4", "stroke-width": 1.5 }, svg);
+    const lbl = el("text", { x: ax - 6, y: f.top - 12, "text-anchor": "end", fill: "var(--ai)" }, svg);
+    lbl.textContent = phoneQ.matches ? "first Claude" : `${DATA.firstAiDate} · first Claude commit`;
+  }
+  document.getElementById("legendAiLine").hidden = markerI < 0;
+  document.getElementById("legendPre").hidden = !W.some(d => !isAi(d.month));
+  xLabels(svg, f, W, xOf, slot);
 }
 
 function renderGap() {
@@ -521,10 +553,10 @@ function renderGap() {
   document.getElementById("gapLede").textContent =
     `At the pre-AI pace of ${BASE}/month you would have opened about ${Math.round(last.projected)} PRs since ${longMonth(P.post.from)}. ` +
     `You opened ${last.actual}. That is ${extra} extra PRs.`;
-  const max = Math.ceil(last.actual / 100) * 100;
-  const xOf = i => f.left + (i / (pts.length - 1)) * f.iw;
+  const ticks = niceTicks(last.actual, 6), max = ticks[ticks.length - 1];
+  const span = Math.max(1, pts.length - 1), xOf = i => f.left + (i / span) * f.iw;
   const yOf = v => f.top + f.ih - (v / max) * f.ih;
-  yAxis(svg, f, max, Array.from({ length: max / 100 + 1 }, (_, i) => i * 100));
+  yAxis(svg, f, max, ticks);
   const line = key => pts.map((p, i) => `${i ? "L" : "M"}${xOf(i)},${yOf(p[key])}`).join("");
   const area = line("actual") + pts.slice().reverse().map((p, j) => `L${xOf(pts.length - 1 - j)},${yOf(p.projected)}`).join("") + "Z";
   el("path", { d: area, fill: "rgba(255,179,71,.18)" }, svg);
@@ -537,10 +569,14 @@ function renderGap() {
     const c = el("circle", { cx: xOf(i), cy: yOf(p.actual), r: 4, fill: "var(--bg)", stroke: "var(--ai)", "stroke-width": 2 }, svg);
     tipOn(c, () => `<b>Through ${monthLabel(p.d.month)}</b><br>${p.actual} actual · ${Math.round(p.projected)} at old pace<br><span class="m">+${Math.round(p.actual - p.projected)} extra</span>`);
   });
-  const lx = xOf(pts.length - 1);
-  el("text", { x: lx - 8, y: (yOf(last.actual) + yOf(last.projected)) / 2 + 6, "text-anchor": "end", fill: "var(--ai)", style: `font-size:${phoneQ.matches ? 18 : 26}px;font-weight:800` }, svg)
-    .textContent = `+${extra} PRs`;
-  xLabels(svg, f, post, xOf);
+  // centre the label in the gap under the label's own x-range, so the actual line never runs through it
+  const lx = xOf(pts.length - 1), fontPx = phoneQ.matches ? 18 : 26, text = `+${extra} PRs`;
+  const left = lx - 8 - text.length * fontPx * 0.62;
+  const under = pts.filter((_, i) => xOf(i) >= left);
+  const top = Math.min(...under.map(p => p.actual)), bottom = Math.max(...under.map(p => p.projected));
+  el("text", { x: lx - 8, y: (yOf(top) + yOf(bottom)) / 2 + fontPx * 0.35, "text-anchor": "end", fill: "var(--ai)", style: `font-size:${fontPx}px;font-weight:800` }, svg)
+    .textContent = text;
+  xLabels(svg, f, post, xOf, f.iw / span);
 }
 
 function renderRate() {
@@ -550,10 +586,10 @@ function renderRate() {
     const months = win.length;
     return { d, x: win.reduce((s, w) => s + w.prs, 0) / months / BASE };
   }).slice(2);
-  const max = Math.ceil(Math.max(...roll.map(r => r.x)));
-  const xOf = i => f.left + (i / (roll.length - 1)) * f.iw;
+  const ticks = niceTicks(Math.max(...roll.map(r => r.x)), 7), max = ticks[ticks.length - 1];
+  const span = Math.max(1, roll.length - 1), xOf = i => f.left + (i / span) * f.iw;
   const yOf = v => f.top + f.ih - (v / max) * f.ih;
-  yAxis(svg, f, max, Array.from({ length: max + 1 }, (_, i) => i), "×");
+  yAxis(svg, f, max, ticks, "×");
   el("line", { x1: f.left, x2: f.w - f.right, y1: yOf(1), y2: yOf(1), stroke: "var(--pre)", "stroke-width": 1.5 }, svg);
   const aiI = roll.findIndex(r => isAi(r.d.month));
   const seg = (from, to, color) => {
@@ -571,7 +607,7 @@ function renderRate() {
   const pi = roll.indexOf(peak);
   el("text", { x: xOf(pi) - 12, y: yOf(peak.x) + 4, "text-anchor": "end", fill: "var(--ai)", style: `font-size:${phoneQ.matches ? 14 : 15}px;font-weight:700` }, svg)
     .textContent = phoneQ.matches ? `peak ${peak.x.toFixed(1)}×` : `peak ${peak.x.toFixed(1)}× · ${monthLabel(peak.d.month)}`;
-  xLabels(svg, f, roll.map(r => r.d), xOf);
+  xLabels(svg, f, roll.map(r => r.d), xOf, f.iw / span);
 }
 
 function renderPhases() {
@@ -594,15 +630,18 @@ function renderPhases() {
 
 function renderReach() {
   const svg = document.getElementById("reachChart"), f = frame(svg, { right: 44 });
-  const rows = DATA.quarters.map(r => ({ q: r.quarter, repos: r.repos, mergeRate: r.mergeRate / 100, ai: r.quarter >= "2026 Q1" }));
-  const max = Math.ceil(Math.max(...rows.map(r => r.repos)) / 5) * 5;
+  // a quarter is post-AI when it starts on or after the first AI month; the quarter containing it stays pre-AI
+  const qStart = q => `${q.slice(0, 4)}-${String((+q.slice(-1) - 1) * 3 + 1).padStart(2, "0")}`;
+  const rows = DATA.quarters.map(r => ({ q: r.quarter, repos: r.repos, mergeRate: r.mergeRate / 100, ai: qStart(r.quarter) >= firstAiMonth }));
+  const ticks = niceTicks(Math.max(...rows.map(r => r.repos)), 8), max = ticks[ticks.length - 1];
   const slot = f.iw / rows.length, bw = slot * 0.6;
-  yAxis(svg, f, max, Array.from({ length: max / 5 + 1 }, (_, i) => i * 5));
+  yAxis(svg, f, max, ticks);
+  const qLabels = fitLabels(rows.map((r, i) => i).reverse(), slot, 6, [rows.length - 1]);
   rows.forEach((r, i) => {
     const h = (r.repos / max) * f.ih, x = f.left + i * slot + (slot - bw) / 2;
     const b = el("rect", { class: "grow", x, y: f.top + f.ih - h, width: bw, height: h, rx: 3, fill: r.ai ? "var(--ai)" : "var(--pre)", style: `transition-delay:${i * 50}ms` }, svg);
     tipOn(b, () => `<b>${r.q}</b><br>${r.repos} distinct repos<br><span class="m">merge rate ${Math.round(r.mergeRate * 100)}%</span>`);
-    if (!phoneQ.matches || i % 2 === (rows.length - 1) % 2) el("text", { x: x + bw / 2, y: f.h - 12, "text-anchor": "middle" }, svg).textContent = phoneQ.matches ? r.q.replace(/^20(\d\d) /, "'$1 ") : r.q.replace("20", "'");
+    if (qLabels.has(i)) el("text", { x: x + bw / 2, y: f.h - 12, "text-anchor": "middle" }, svg).textContent = r.q.replace(/^\d\d(\d\d) /, "'$1 ");
   });
   const yRate = v => f.top + f.ih - v * f.ih;
   const d = rows.map((r, i) => `${i ? "L" : "M"}${f.left + i * slot + slot / 2},${yRate(r.mergeRate)}`).join("");
@@ -632,7 +671,7 @@ function renderIntro() {
     [PF.commits, "", `commits across ${PF.prs} pull requests`],
     [PF.additions, ` <small>/ −${k(PF.deletions)}</small>`, "lines added / deleted", k],
     [PF.medianHoursToMerge, " h", `median time from open to merge · ${PF.mergedSameDay} merged same day`, n => n.toFixed(1)],
-    [PF.contributions, "", `contributions since Nov 2023 · ${PF.activeDays} active days`],
+    [PF.contributions, "", `contributions since ${startShort} · ${PF.activeDays} active days`],
   ];
   document.getElementById("introStats").innerHTML = stats.map(([n, suffix, label], i) =>
     `<div class="stat"><b><i data-stat="${i}"></i>${suffix}</b><span>${label}</span></div>`).join("");
@@ -650,35 +689,54 @@ function renderIntro() {
 }
 function reducedMotionIntro() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
+// One row per Nov–Oct work year, every row the same fixed grid of week columns (53, or 54 when a leap year needs it).
+// A partial year, the current one, is a short row: its cells are the same size, the trailing columns stay empty.
 function renderHeat() {
-  const days = PF.days, first = Object.keys(days).sort()[0];
-  const startYear = +first.slice(0, 4), endYear = +DATA.seriesEnd.slice(0, 4) - (DATA.seriesEnd.slice(5) < "11" ? 1 : 0);
-  const rows = [];
-  for (let y = startYear; y <= endYear; y++) {
-    const keys = Object.keys(days).filter(d => d >= `${y}-11-01` && d <= `${y + 1}-10-31`).sort();
-    if (!keys.length) continue;
+  const days = PF.days, all = Object.keys(days).sort();
+  const yearOf = d => +d.slice(0, 4) - (d.slice(5, 7) < "11" ? 1 : 0);
+  const years = [...new Set(all.map(yearOf))];
+  const mon = m => new Date(`2000-${m}-15`).toLocaleString("en", { month: "short" });
+  const rows = years.map(y => {
+    const keys = all.filter(d => yearOf(d) === y);
     const pad = new Date(keys[0] + "T12:00").getDay(), total = keys.reduce((a, d) => a + days[d], 0);
-    rows.push(`<div class="yrow"><span>Nov ${String(y).slice(2)} – Oct ${String(y + 1).slice(2)}<b>${total.toLocaleString()}</b></span><div class="cells">` +
-      "<i style='visibility:hidden'></i>".repeat(pad) +
-      keys.map(d => `<i title="${esc(d)}: ${esc(days[d])}" style="background:${HEAT[heatLevel(days[d])]}"></i>`).join("") + "</div></div>");
+    const lastDay = keys[keys.length - 1], partial = lastDay < `${y + 1}-10-31`;
+    const end = partial ? `${mon(lastDay.slice(5, 7))} ${lastDay.slice(2, 4)}` : `Oct ${String(y + 1).slice(2)}`;
+    return { y, keys, pad, total, label: `Nov ${String(y).slice(2)} – ${end}` };
+  });
+  const cols = Math.max(53, ...rows.map(r => Math.ceil((r.pad + r.keys.length) / 7)));
+  const mk = (tag, parent, props = {}) => Object.assign(parent.appendChild(document.createElement(tag)), props);
+  const heat = document.getElementById("heat");
+  heat.replaceChildren();
+  for (const r of rows) {
+    const row = mk("div", heat, { className: "yrow" }), label = mk("span", row, { textContent: r.label });
+    mk("b", label, { textContent: r.total.toLocaleString() });
+    const cells = mk("div", row, { className: "cells" });
+    cells.style.setProperty("--cols", cols);
+    for (let i = 0; i < r.pad; i++) mk("i", cells).style.visibility = "hidden";
+    for (const d of r.keys) {
+      const cell = mk("i", cells, { title: `${d}: ${days[d]}` });
+      cell.style.background = HEAT[heatLevel(days[d])];
+    }
   }
-  document.getElementById("heat").innerHTML = rows.join("");
   document.getElementById("heatRamp").innerHTML = HEAT.map(c => `<i style="background:${c}"></i>`).join("");
   document.getElementById("heatCaption").textContent = `GitHub contributions · longest streak ${PF.longestStreak} days · busiest day ${PF.busiestDay}`;
   document.getElementById("heatWeekday").textContent = `· ${Math.round(PF.weekdayShare * 100)}% on weekdays`;
 }
 
 function renderPath() {
-  const nowMonth = new Date().toISOString().slice(0, 7), t0 = 2016.5, t1 = 2027;
+  // the axis ends at the first January after the data, so the current role never runs off it
+  const t0 = 2016.5, t1 = +DATA.seriesEnd.slice(0, 4) + 1;
   const ym = m => { const [y, mo] = m.split("-").map(Number); return y + (mo - 1) / 12; };
   const pos = m => ((ym(m) - t0) / (t1 - t0)) * 100;
   const rows = ROLES.map(([name, url, role, from, to]) => {
-    const end = to || nowMonth, months = Math.round((ym(end) - ym(from)) * 12) + (to ? 1 : 0);
+    // the current role runs through the end of the last complete data month
+    const end = to || DATA.seriesEnd, endPos = to ? pos(to) : ((ym(end) + 1 / 12 - t0) / (t1 - t0)) * 100;
+    const months = Math.round(((to ? ym(end) : ym(end) + 1 / 12) - ym(from)) * 12) + (to ? 1 : 0);
     const dur = [Math.floor(months / 12) && Math.floor(months / 12) + "y", months % 12 && (months % 12) + "m"].filter(Boolean).join(" ");
     return `<div class="role"><div><b><a href="${url}" target="_blank" rel="noopener">${name}</a></b><span>${role} · ${from.slice(0, 4)}–${to ? to.slice(0, 4) : "now"}</span></div>` +
-      `<div class="track"><div class="seg${to ? "" : " now"}" style="left:${pos(from)}%;width:${pos(end) - pos(from)}%">${dur}</div></div></div>`;
+      `<div class="track"><div class="seg${to ? "" : " now"}" style="left:${pos(from)}%;width:${endPos - pos(from)}%">${dur}</div></div></div>`;
   });
-  const years = Array.from({ length: 10 }, (_, i) => 2017 + i)
+  const years = Array.from({ length: Math.ceil(t1 - 2017) }, (_, i) => 2017 + i)
     .map(y => `<span style="left:${pos(y + "-01")}%">${phoneQ.matches ? "'" + String(y).slice(2) : y}</span>`).join("");
   document.getElementById("pathRows").innerHTML = rows.join("") + `<div class="years"><div></div><div class="track">${years}</div></div>`;
 }
@@ -703,8 +761,8 @@ function renderStack() {
   const svg = document.getElementById("stackChart"), f = frame(svg, { left: 40, right: 10, top: 14, bottom: 30 });
   const { months: span, series } = ST.monthly, keys = Object.keys(series);
   const totals = span.map((_, i) => keys.reduce((a, k) => a + series[k][i], 0));
-  const max = Math.ceil(Math.max(...totals) / 20) * 20, slot = f.iw / span.length;
-  yAxis(svg, f, max, Array.from({ length: max / 20 + 1 }, (_, i) => i * 20).filter((v, i, a) => !phoneQ.matches || i % 2 === 0 || i === a.length - 1));
+  const ticks = niceTicks(Math.max(...totals), 7), max = ticks[ticks.length - 1], slot = f.iw / span.length;
+  yAxis(svg, f, max, ticks);
   span.forEach((m, i) => {
     let acc = 0;
     keys.forEach(k => {
@@ -716,13 +774,35 @@ function renderStack() {
     });
     const hit = el("rect", { x: f.left + i * slot, y: f.top, width: slot, height: f.ih, fill: "transparent" }, svg);
     tipOn(hit, () => `<b>${monthLabel(m)}</b><br>` + keys.filter(k => series[k][i]).map(k => `${esc(k)}: ${esc(series[k][i])}`).join("<br>"));
-    if (m.endsWith("-01") || i === span.length - 1) el("text", { x: f.left + i * slot + slot / 2, y: f.h - 10, "text-anchor": "middle" }, svg).textContent = monthLabel(m);
   });
+  xLabels(svg, f, span.map(month => ({ month })), i => f.left + i * slot + slot / 2, slot, { ai: false, y: f.h - 10 });
   document.getElementById("stackLegend").innerHTML = keys.map(k => `<span><i class="sw" style="background:${LANG_COLORS[k]}"></i>${esc(k)}</span>`).join("");
   document.getElementById("stackCaption").textContent = `PRs touching each language · ${monthLabel(span[0])} – ${monthLabel(span[span.length - 1])}`;
 }
 
-document.getElementById("seriesEndLabel").textContent = longMonth(DATA.seriesEnd);
+// Copy that names dates or spans is generated from DATA, so a refresh never leaves stale text behind.
+const startMonth = M[0].month, startShort = new Date(startMonth + "-15").toLocaleString("en", { month: "short", year: "numeric" });
+function renderCopy() {
+  const set = (id, text) => (document.getElementById(id).textContent = text);
+  const y0 = startMonth.slice(0, 4), y1 = DATA.seriesEnd.slice(0, 4), years = Math.max(1, Math.floor(M.length / 12));
+  const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+  set("spanWords", `${words[years] ?? years} ${years === 1 ? "year" : "years"}`);
+  set("spanYears", y0 === y1 ? `[${y0}]` : `[${y0}–${y1}]`);
+  set("startLong", longMonth(startMonth));
+  set("startShort", startShort);
+  set("barStartLabel", new Date(W36[0].month + "-15").toLocaleString("en", { month: "short", year: "numeric" }));
+  set("seriesEndLabel", longMonth(DATA.seriesEnd));
+  set("firstAiLong", longMonth(firstAiMonth));
+  set("barWindowNote", M.length > BAR_MONTHS ? ` Showing the last ${BAR_MONTHS} months.` : "");
+  if (DATA.pulledAt) {
+    const [y, mo, d] = DATA.pulledAt.slice(0, 10).split("-").map(Number);
+    const ord = d % 10 === 1 && d !== 11 ? "st" : d % 10 === 2 && d !== 12 ? "nd" : d % 10 === 3 && d !== 13 ? "rd" : "th";
+    const li = document.getElementById("lastUpdated");
+    li.textContent = `Last updated ${new Date(y, mo - 1, d).toLocaleString("en", { month: "short" })} ${d}${ord}.`;
+    li.hidden = false;
+  }
+}
+renderCopy();
 renderIntro(); renderHeat(); renderPath(); renderLanguages(); renderStack();
 renderHero(); renderBars(); renderGap(); renderRate(); renderPhases(); renderReach();
 document.getElementById("foot").textContent =
