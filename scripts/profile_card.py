@@ -26,6 +26,24 @@ def month_label(month):
     return dt.date.fromisoformat(month + "-15").strftime("%b '%y")
 
 
+def nice_ticks(top, target=5):
+    """Ticks 0..axis top in 1/2/5 x 10^n steps, about `target` of them (same rule as niceTicks in template.html)."""
+    raw = max(top, 1) / target
+    mag = 10 ** math.floor(math.log10(raw))
+    step = max(1, next(s for s in (m * mag for m in (1, 2, 5, 10)) if s >= raw - 1e-9))
+    return [i * step for i in range(math.ceil(top / step - 1e-9) + 1)]
+
+
+def fit_labels(candidates, slot, chars, font, must=()):
+    """Indices that can carry a `chars`-wide label without touching a neighbour: `must` first, then candidates in order."""
+    need = max(1, math.ceil((chars * font * .62 + 2) / slot))
+    kept = []
+    for i in [*must, *candidates]:
+        if i >= 0 and all(abs(i - j) >= need for j in kept):
+            kept.append(i)
+    return set(kept)
+
+
 def size_color(additions):
     # same scale as the report: log of median lines added, capped at 400
     t = min(1, math.log10(max(additions, 1)) / math.log10(400))
@@ -71,13 +89,17 @@ class Svg:
 
 
 def bars(svg, t, data, months, box, font, label_months, show_axis=True):
-    """Monthly PR bars with the pre-AI baseline, the first-AI marker and the two phase bands."""
+    """Monthly PR bars with the pre-AI baseline, the first-AI marker and the two phase bands.
+
+    `months` is the visible window; `label_months` is the set of months that get a count label.
+    A band wholly outside the window is skipped, a partial one is clipped, and the marker needs its month in view."""
     left, top, right, bottom = box
     iw, ih = right - left, bottom - top
     first_ai = data["firstAiDate"][:7]
     phases, base = data["phases"], data["phases"]["baseline"]["prsPerMonth"]
     peak = max(m["prs"] for m in months)
-    top_v = math.ceil((peak + 8) / 20) * 20
+    ticks = nice_ticks(max(peak + 8, base + 4), 7)
+    top_v = ticks[-1]
     slot = iw / len(months)
     bw = slot * 0.7
 
@@ -89,16 +111,18 @@ def bars(svg, t, data, months, box, font, label_months, show_axis=True):
     idx = {m["month"]: i for i, m in enumerate(months)}
 
     for key, fill, row in (("bigger", t["bigger"], 0), ("more", t["more"], 1)):
-        lo = idx.get(phases[key]["from"], 0) if phases[key]["from"] >= months[0]["month"] else 0
-        hi = idx.get(phases[key]["to"], len(months) - 1)
-        if phases[key]["to"] < months[0]["month"]:
+        inside = [i for i, m in enumerate(months) if phases[key]["from"] <= m["month"] <= phases[key]["to"]]
+        if not inside:
             continue
+        lo, hi = inside[0], inside[-1]
         x1, x2 = left + lo * slot, left + (hi + 1) * slot
         svg.add("rect", x=f"{x1:.1f}", y=f"{top:.1f}", width=f"{x2 - x1:.1f}", height=f"{ih:.1f}", fill=fill)
         svg.text(x1 + font * .5, top + font * (1.2 + 1.15 * row), "Bigger PRs" if key == "bigger" else "More PRs",
                  font * .85, t["muted"])
     if show_axis:
-        for v in range(0, top_v + 1, 20 if top_v <= 120 else 40):
+        gap = (ticks[1] - ticks[0]) / top_v * ih
+        keep = max(1, math.ceil(font * 2.2 / gap - 1e-9))   # thin ticks that would crowd each other
+        for v in ticks[::keep]:
             if abs(v - base) < top_v * .06:
                 continue
             svg.add("line", x1=left, x2=right, y1=f"{y_of(v):.1f}", y2=f"{y_of(v):.1f}", stroke=t["grid"],
@@ -128,23 +152,29 @@ def bars(svg, t, data, months, box, font, label_months, show_axis=True):
     return x_of, idx
 
 
+BAR_MONTHS = 36   # same window as #barChart on the report
+
+
 def wide(data, t):
-    months, first_ai = data["monthly"], data["firstAiDate"][:7]
+    months, first_ai = data["monthly"][-BAR_MONTHS:], data["firstAiDate"][:7]
     base, post = data["phases"]["baseline"]["prsPerMonth"], data["phases"]["post"]["prsPerMonth"]
-    end = month_label(data["seriesEnd"]).upper().replace("'", "20")
-    svg = Svg(880, 400, f"Pull requests opened per month, Nov 2023 to {month_label(data['seriesEnd'])}. Monthly PRs "
-                        f"rose from about {base} to {post} after the first Claude commit on {data['firstAiDate']}.")
+    start, end = month_label(months[0]["month"]).upper().replace("'", "20"), month_label(data["seriesEnd"]).upper().replace("'", "20")
+    svg = Svg(880, 400, f"Pull requests opened per month, {month_label(months[0]['month'])} to {month_label(data['seriesEnd'])}. "
+                        f"Monthly PRs rose from about {base} to {post} after the first Claude commit on {data['firstAiDate']}.")
     svg.add("rect", x="0.5", y="0.5", width="879", height="399", rx="12", fill=t["bg"], stroke=t["edge"])
-    svg.text(32, 38, f"GITHUB OUTPUT · GREGUEZONO · NOV 2023 – {end}", 11, AI, weight=700, letter_spacing="1.6")
+    svg.text(32, 38, f"GITHUB OUTPUT · GREGUEZONO · {start} – {end}", 11, AI, weight=700, letter_spacing="1.6")
     svg.text(32, 64, "Every month, every PR", 20, t["text"], weight=700)
-    labels = {m["month"] for m in months}
+    slot = 800 / len(months)
+    peak_i = max(range(len(months)), key=lambda i: months[i]["prs"])
+    ai_i = next((i for i, m in enumerate(months) if m["month"] == first_ai), -1)
+    digits = len(str(months[peak_i]["prs"]))
+    labels = {months[i]["month"] for i in fit_labels(range(len(months) - 1, -1, -1), slot, digits, 10.5 * .9, [len(months) - 1, peak_i, ai_i])}
     x_of, idx = bars(svg, t, data, months, (56, 84, 856, 318), 10.5, labels)
-    ax = 56 + idx[first_ai] * (800 / len(months))
-    svg.text(ax - 6, 78, f"{data['firstAiDate']} · first Claude commit", 10.5, AI, "end")
-    for i, m in enumerate(months):
-        if m["month"].endswith("-01") and abs(i - idx[first_ai]) > 2 and len(months) - 1 - i > 2 \
-                or m["month"] == first_ai or i == len(months) - 1:
-            svg.text(x_of(i), 336, month_label(m["month"]), 10, AI if m["month"] == first_ai else t["muted"], "middle")
+    if ai_i >= 0:
+        svg.text(56 + ai_i * slot - 6, 78, f"{data['firstAiDate']} · first Claude commit", 10.5, AI, "end")
+    jan = [i for i, m in enumerate(months) if m["month"].endswith("-01")][::-1]
+    for i in fit_labels(jan, slot, 6, 10, [len(months) - 1, ai_i]):
+        svg.text(x_of(i), 336, month_label(months[i]["month"]), 10, AI if i == ai_i else t["muted"], "middle")
     svg.add("rect", x="32", y="369", width="10", height="10", rx="2", fill=t["pre"])
     svg.text(48, 378, "Pre-AI", 11, t["muted"])
     svg.add("rect", x="102", y="369", width="10", height="10", rx="2", fill="url(#hot)")
