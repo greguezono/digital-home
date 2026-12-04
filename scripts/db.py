@@ -74,10 +74,11 @@ def finish_run(run_id, status, detail=""):
                     (now(), status, detail[:500], run_id))
 
 
-def save_snapshot(series_end, prs, pr_files, files_from_month, manifests, owned, profile):
-    """Replace pulled data in one transaction, so a failed pull never leaves a half-written database."""
+def save_snapshot(series_end, prs, pr_files, files_from_month, manifests, owned, profile, prs_from_month="0000-00"):
+    """Replace pulled data in one transaction, so a failed pull never leaves a half-written database.
+    `prs` holds only PRs created in prs_from_month or later; earlier stored PRs are kept."""
     with closing(connect()) as con, con:
-        con.execute("DELETE FROM prs")
+        con.execute("DELETE FROM prs WHERE substr(created_at, 1, 7) >= ?", (prs_from_month,))
         con.executemany("INSERT INTO prs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
             (p["repo"], p["createdAt"], p["mergedAt"], p["state"], p["additions"], p["deletions"],
              p["changedFiles"], p["commits"], int(p["claude"])) for p in prs])

@@ -65,10 +65,18 @@ PATH_MARKERS = [
 ]
 
 
+GH_TIMEOUT = 120   # seconds per gh call; a stalled connection used to hang the whole refresh
+
+
 def gh(args, retries=4):
     error = ""
     for attempt in range(retries):
-        result = subprocess.run(["gh", *args], capture_output=True, text=True)
+        try:
+            result = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=GH_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            error = f"timed out after {GH_TIMEOUT}s"
+            print(f"  gh {' '.join(args[:2])}: {error}, retrying", file=sys.stderr, flush=True)
+            continue
         if result.returncode == 0:
             return result.stdout
         error = result.stderr.strip()[:300]
@@ -99,20 +107,23 @@ def pull_pr_files(start, series_end):
         out = gh(["api", "graphql", "--paginate", "-f", f"q=author:{AUTHOR} type:pr created:{first}..{last}",
                   "-f", f"query={QUERY}", "--jq", JQ])
         rows += [db.parse_json(line, f"gh files output for {month}") for line in (out or "").splitlines() if line.strip()]
+        print(f"  files {month}: {len(rows)} PRs so far", file=sys.stderr, flush=True)
     print(f"pulled files for {len(rows)} PRs from {start}", file=sys.stderr)
     return rows
 
 
 def pull_manifests(repos):
-    manifests = {}
-    for repo in sorted(repos):
+    """Manifests for repos not seen before; stored ones are kept, since a repo's build files rarely change."""
+    manifests = db.load_manifests()
+    new = sorted(set(repos) - set(manifests))
+    for repo in new:
         texts = []
         for name in MANIFEST_FILES:
             raw = gh(["api", f"repos/{repo}/contents/{name}", "--jq", ".content"], retries=2)
             if raw and raw.strip():
                 texts.append(base64.b64decode(raw.strip()).decode("utf-8", "ignore").lower())
         manifests[repo] = "\n".join(texts)
-    print(f"read manifests for {len(manifests)} repos", file=sys.stderr)
+    print(f"manifests: {len(manifests)} repos ({len(new)} new)", file=sys.stderr, flush=True)
     return manifests
 
 

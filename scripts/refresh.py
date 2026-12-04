@@ -2,6 +2,7 @@
 
 Usage: python3 scripts/refresh.py [--skip-pull] [--publish] [--if-stale]
 The series ends at the last complete calendar month, so a run on the 1st covers the month just ended.
+The pull re-fetches only months from the oldest open PR or the last pulled month onward, with a timeout per gh call.
 The pull goes to ~/code/local-crons/db/digital-home.db (see db.py); the page is built only from that database.
 --publish builds from the committed template.html and commits only index.html, so uncommitted edits never ship.
 """
@@ -12,7 +13,6 @@ import re
 import statistics as st
 import subprocess
 import sys
-import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -63,14 +63,17 @@ def pull_month(month):
     lo, hi = month_bounds(month)
     cmd = ["gh", "api", "graphql", "--paginate", "-f", f"q=author:{AUTHOR} type:pr created:{lo}..{hi}",
            "-f", f"query={QUERY}", "--jq", JQ]
-    error = ""
-    for attempt in range(4):
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode == 0:
-            return parse_jsonl(result.stdout, f"gh output for {month}")
-        error = result.stderr.strip()[:300]
-        time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"gh search failed for {month}: {error}")
+    return parse_jsonl(stack.gh(cmd[1:]) or "", f"gh output for {month}")
+
+
+def prs_start_month():
+    """First month to re-pull: the oldest still-open PR or the last pulled month, whichever is earlier.
+    Months before it hold only closed or merged PRs, so their rows no longer change."""
+    stored = db.load_prs()
+    if not stored:
+        return HISTORY_START
+    open_months = [p["createdAt"][:7] for p in stored if p["state"] == "OPEN"]
+    return min(open_months + [db.pulled_through() or HISTORY_START])
 
 
 def parse_jsonl(text, source):
@@ -83,10 +86,15 @@ def parse_jsonl(text, source):
 def pull(series_end):
     run = db.start_run(series_end)
     try:
-        prs = [pr for month in months(HISTORY_START, series_end) for pr in pull_month(month)]
+        start = prs_start_month()
+        fresh = []
+        for month in months(start, series_end):
+            fresh += pull_month(month)
+            print(f"  prs {month}: {len(fresh)} so far", file=sys.stderr, flush=True)
+        prs = [p for p in db.load_prs() if p["createdAt"][:7] < start] + fresh
         if not prs:
             raise RuntimeError("GitHub returned no PRs; keeping the existing database")
-        db.save_snapshot(series_end, prs, **stack.pull(series_end, prs))
+        db.save_snapshot(series_end, fresh, prs_from_month=start, **stack.pull(series_end, prs))
     except BaseException as exc:
         db.finish_run(run, "failed", str(exc))
         raise
