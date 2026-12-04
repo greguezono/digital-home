@@ -55,6 +55,13 @@ def pulled_through():
     return row[0] if row else None
 
 
+def pulled_at():
+    """ISO timestamp of the last successful pull, or None before the first pull."""
+    with closing(connect()) as con:
+        row = con.execute("SELECT value FROM meta WHERE key = 'pulled_at'").fetchone()
+    return row[0] if row else None
+
+
 def start_run(series_end):
     with closing(connect()) as con, con:
         return con.execute("INSERT INTO pull_runs (started_at, series_end, status) VALUES (?, ?, 'running')",

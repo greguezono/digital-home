@@ -151,6 +151,7 @@ def report_data(series_end):
     data = {
         "firstAiDate": FIRST_AI_DATE,
         "seriesEnd": series_end,
+        "pulledAt": db.pulled_at(),
         "totalPrs": len(prs),
         "monthly": monthly,
         "quarters": quarters,
