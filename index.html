@@ -701,7 +701,8 @@ function renderHeat() {
     const pad = new Date(keys[0] + "T12:00").getDay(), total = keys.reduce((a, d) => a + days[d], 0);
     const lastDay = keys[keys.length - 1], partial = lastDay < `${y + 1}-10-31`;
     const end = partial ? `${mon(lastDay.slice(5, 7))} ${lastDay.slice(2, 4)}` : `Oct ${String(y + 1).slice(2)}`;
-    return { y, keys, pad, total, label: `Nov ${String(y).slice(2)} – ${end}` };
+    const start = `Nov ${String(y).slice(2)}`;
+    return { y, keys, pad, total, label: start === end ? start : `${start} – ${end}` };
   });
   const cols = Math.max(53, ...rows.map(r => Math.ceil((r.pad + r.keys.length) / 7)));
   const mk = (tag, parent, props = {}) => Object.assign(parent.appendChild(document.createElement(tag)), props);
