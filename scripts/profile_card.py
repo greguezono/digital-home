@@ -168,10 +168,12 @@ def wide(data, t):
     peak_i = max(range(len(months)), key=lambda i: months[i]["prs"])
     ai_i = next((i for i, m in enumerate(months) if m["month"] == first_ai), -1)
     digits = len(str(months[peak_i]["prs"]))
-    labels = {months[i]["month"] for i in fit_labels(range(len(months) - 1, -1, -1), slot, digits, 10.5 * .9, [len(months) - 1, peak_i, ai_i])}
+    labels = {months[i]["month"] for i in fit_labels(range(len(months) - 1, -1, -1), slot, digits, 10.5 * .9, [peak_i, ai_i, len(months) - 1])}
     x_of, idx = bars(svg, t, data, months, (56, 84, 856, 318), 10.5, labels)
     if ai_i >= 0:
-        svg.text(56 + ai_i * slot - 6, 78, f"{data['firstAiDate']} · first Claude commit", 10.5, AI, "end")
+        ax, label = 56 + ai_i * slot, f"{data['firstAiDate']} · first Claude commit"
+        fits_left = ax - 6 - len(label) * 10.5 * .62 >= 0
+        svg.text(ax - 6 if fits_left else ax + 6, 78, label, 10.5, AI, "end" if fits_left else "start")
     jan = [i for i, m in enumerate(months) if m["month"].endswith("-01")][::-1]
     for i in fit_labels(jan, slot, 6, 10, [len(months) - 1, ai_i]):
         svg.text(x_of(i), 336, month_label(months[i]["month"]), 10, AI if i == ai_i else t["muted"], "middle")

@@ -270,7 +270,7 @@
   <section id="timeline">
     <div class="kicker">AI · Output · <span id="barStartLabel"></span> – <span id="seriesEndLabel"></span></div>
     <h2>Every month, every PR</h2>
-    <p class="lede">Number above each bar is PRs opened that month. Color shows how big the typical PR was: grey is pre-AI, hot amber is huge.<span id="barWindowNote"></span> <span class="hover-only">Hover</span><span class="tap-only">Tap</span> a bar for details.</p>
+    <p class="lede">Number above each bar is PRs opened that month. Color shows how big the typical PR was:<span id="ledePre"> grey is pre-AI,</span> hot amber is huge.<span id="barWindowNote"></span> <span class="hover-only">Hover</span><span class="tap-only">Tap</span> a bar for details.</p>
     <div class="card"><svg id="barChart" viewBox="0 0 1000 380"></svg>
       <div class="legend">
         <span id="legendPre"><i class="sw" style="background:var(--pre)"></i>Pre-AI</span>
@@ -438,7 +438,7 @@ const charW = () => (phoneQ.matches ? 8.6 : 6.8);
 function fitLabels(candidates, slot, chars, must = []) {
   const need = Math.max(1, Math.ceil((chars * charW() + 2) / slot)), kept = new Set();
   for (const i of [...must, ...candidates]) {
-    if (i >= 0 && ![...kept].some(j => Math.abs(i - j) < need)) kept.add(i);
+    if (i >= 0 && !kept.has(i) && ![...kept].some(j => Math.abs(i - j) < need)) kept.add(i);
   }
   return kept;
 }
@@ -503,8 +503,8 @@ function renderBars() {
     const lo = W.findIndex(d => d.month >= p.from), hi = W.map(d => d.month <= p.to).lastIndexOf(true);
     if (lo < 0 || hi < lo) return;
     const x1 = f.left + lo * slot, x2 = f.left + (hi + 1) * slot;
-    el("rect", { x: x1, y: f.top, width: x2 - x1, height: f.ih, fill }, svg);
     if (x2 - x1 < label.length * charW() + 12) return;
+    el("rect", { x: x1, y: f.top, width: x2 - x1, height: f.ih, fill }, svg);
     // phone band labels sit above the plot, clear of the tallest value labels
     el("text", { x: x1 + (phoneQ.matches ? 3 : 8), y: phoneQ.matches ? f.top + 2 - (1 - row) * 17 : f.top + 14, fill: "var(--muted)" }, svg).textContent = label;
   };
@@ -512,7 +512,7 @@ function renderBars() {
   band(P.more, "More PRs", "rgba(255,107,61,.07)", phoneQ.matches ? 1 : 0);
   yAxis(svg, f, max, ticks, "", BASE);
   const countDigits = String(peakPrs).length;
-  const counts = fitLabels(W.map((d, i) => i).reverse(), slot, countDigits, [n - 1, peakI, markerI]);
+  const counts = fitLabels(W.map((d, i) => i).reverse(), slot, countDigits, [peakI, markerI, n - 1]);
   W.forEach((d, i) => {
     const h = (d.prs / max) * f.ih;
     const r = el("rect", {
@@ -532,11 +532,12 @@ function renderBars() {
   if (markerI >= 0) {
     const ax = f.left + markerI * slot;
     el("line", { x1: ax, x2: ax, y1: f.top - 8, y2: f.top + f.ih, stroke: "var(--ai)", "stroke-dasharray": "4 4", "stroke-width": 1.5 }, svg);
-    const lbl = el("text", { x: ax - 6, y: f.top - 12, "text-anchor": "end", fill: "var(--ai)" }, svg);
-    lbl.textContent = phoneQ.matches ? "first Claude" : `${DATA.firstAiDate} · first Claude commit`;
+    const text = phoneQ.matches ? "first Claude" : `${DATA.firstAiDate} · first Claude commit`;
+    const fitsLeft = ax - 6 - text.length * charW() >= 0;
+    el("text", { x: fitsLeft ? ax - 6 : ax + 6, y: f.top - 12, "text-anchor": fitsLeft ? "end" : "start", fill: "var(--ai)" }, svg).textContent = text;
   }
   document.getElementById("legendAiLine").hidden = markerI < 0;
-  document.getElementById("legendPre").hidden = !W.some(d => !isAi(d.month));
+  document.getElementById("legendPre").hidden = document.getElementById("ledePre").hidden = !W.some(d => !isAi(d.month));
   xLabels(svg, f, W, xOf, slot);
 }
 
