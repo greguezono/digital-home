@@ -24,14 +24,7 @@
 	<string>/Users/guezono/Library/Logs/digital-home-refresh.log</string>
 	<key>StandardOutPath</key>
 	<string>/Users/guezono/Library/Logs/digital-home-refresh.log</string>
-	<key>StartCalendarInterval</key>
-	<dict>
-		<key>Day</key>
-		<integer>1</integer>
-		<key>Hour</key>
-		<integer>9</integer>
-		<key>Minute</key>
-		<integer>0</integer>
-	</dict>
+	<key>StartInterval</key>
+	<integer>21600</integer>
 </dict>
 </plist>

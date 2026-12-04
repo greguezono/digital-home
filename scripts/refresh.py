@@ -1,12 +1,13 @@
 """Pull greguezono's GitHub activity into the local database, rebuild index.html from it, and optionally publish.
 
 Usage: python3 scripts/refresh.py [--skip-pull] [--publish] [--if-stale]
+launchd runs --publish --if-stale at login and every 6 hours; it exits after one git fetch once the last complete month is live.
 The series ends at the last complete calendar month, so a run on the 1st covers the month just ended.
 The pull re-fetches only months from the oldest open PR or the last REPULL_MONTHS pulled months onward (--full: all),
 with a timeout per gh call.
 The pull goes to ~/code/local-crons/db/digital-home.db (see db.py); the page is built only from that database.
---publish builds from the committed template.html and commits only index.html and cards/ (profile README cards),
-so uncommitted edits never ship.
+--publish builds from origin/main's template.html in a temporary worktree and pushes only index.html and cards/
+(profile README cards), so local branches and uncommitted edits neither ship nor block it.
 """
 import argparse
 import datetime as dt
@@ -16,6 +17,7 @@ import signal
 import statistics as st
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -182,42 +184,42 @@ def report_data(series_end):
     return data
 
 
-def build(series_end, template=None):
+def build(series_end, root=ROOT):
     from profile_card import write_cards  # profile_card imports this module
     data = {**report_data(series_end), "stack": stack.stack_data(series_end)}
-    write_cards(data)
-    template = template if template is not None else (ROOT / "template.html").read_text()
-    (ROOT / "index.html").write_text(template.replace("/*__DATA__*/null", json.dumps(data)))
+    write_cards(data, root / "cards")
+    template = (root / "template.html").read_text()
+    (root / "index.html").write_text(template.replace("/*__DATA__*/null", json.dumps(data)))
     print(json.dumps({"seriesEnd": series_end, "totalPrs": data["totalPrs"], "multiplier": data["multiplier"]}))
 
 
-def git(*args):
-    result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+def git(*args, cwd=ROOT):
+    result = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()[:300]}")
     return result.stdout
 
 
 def publish(series_end):
-    """Commit index.html and the profile cards built from the committed template, push them, then restore the local preview build."""
-    if git("branch", "--show-current").strip() != "main":
-        raise RuntimeError("publish runs only on main")
+    """Build from origin/main's template in a throwaway worktree, commit index.html and cards/, and push.
+
+    Runs beside whatever branch or uncommitted edits the main checkout has, so the job never needs a hand."""
     git("fetch", "origin", "main")
-    if git("rev-list", "--count", "HEAD..origin/main").strip() != "0":
-        raise RuntimeError("origin/main has commits this checkout lacks; pull before publishing")
-    build(series_end, git("show", "HEAD:template.html"))
-    published = ["index.html", "cards"]
-    git("add", "--", *published)
-    if git("diff", "--cached", "--name-only", "HEAD", "--", *published).strip():
-        git("commit", "--only", "-m", f"Refresh data through {series_end}", "--", *published)
-    if git("rev-list", "--count", "origin/main..HEAD").strip() != "0":
-        git("push", "origin", "HEAD:main")
-        print(f"published data through {series_end}")
-    else:
-        print("index.html unchanged; nothing to publish")
-    if git("status", "--porcelain", "--", "template.html").strip():
-        build(series_end)
-        print("rebuilt local index.html from uncommitted template.html for preview")
+    git("worktree", "prune")
+    with tempfile.TemporaryDirectory(prefix="digital-home-publish-") as tmp:
+        tree = Path(tmp) / "main"
+        git("worktree", "add", "--detach", str(tree), "origin/main")
+        try:
+            build(series_end, tree)
+            git("add", "--", "index.html", "cards", cwd=tree)
+            if git("diff", "--cached", "--name-only", cwd=tree).strip():
+                git("commit", "-m", f"Refresh data through {series_end}", cwd=tree)
+                git("push", "origin", "HEAD:main", cwd=tree)
+                print(f"published data through {series_end}")
+            else:
+                print("index.html and cards unchanged; nothing to publish")
+        finally:
+            git("worktree", "remove", "--force", str(tree))
 
 
 def published_series_end():
@@ -239,7 +241,7 @@ def main():
     parser.add_argument("--full", action="store_true", help="re-pull every month since HISTORY_START and every repo manifest")
     parser.add_argument("--skip-pull", action="store_true", help="rebuild from the local database without pulling")
     parser.add_argument("--publish", action="store_true",
-                        help="commit index.html built from the committed template.html and push it")
+                        help="build from origin/main in a temporary worktree and push index.html and cards/")
     args = parser.parse_args()
     series_end = last_complete_month(dt.date.today())
     stamp = dt.datetime.now().isoformat(timespec="seconds")
