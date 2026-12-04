@@ -68,22 +68,24 @@ PATH_MARKERS = [
 GH_TIMEOUT = 120   # seconds per gh call; a stalled connection used to hang the whole refresh
 
 
-def gh(args, retries=4):
+def gh(args, retries=4, timeout=GH_TIMEOUT, label=None):
+    """stdout of `gh args`, or None on HTTP 404. Retries with backoff; raises after the last attempt."""
+    label = label or " ".join(args[:3])
     error = ""
     for attempt in range(retries):
         try:
-            result = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=GH_TIMEOUT)
+            result = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
-            error = f"timed out after {GH_TIMEOUT}s"
-            print(f"  gh {' '.join(args[:2])}: {error}, retrying", file=sys.stderr, flush=True)
-            continue
-        if result.returncode == 0:
-            return result.stdout
-        error = result.stderr.strip()[:300]
-        if "404" in error or "Not Found" in error:
-            return None
+            error = f"timed out after {timeout}s"
+            print(f"  gh {label}: {error}, retrying", file=sys.stderr, flush=True)
+        else:
+            if result.returncode == 0:
+                return result.stdout
+            error = result.stderr.strip()[:300]
+            if "HTTP 404" in error:
+                return None
         time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"gh {' '.join(args[:3])} failed: {error}")
+    raise RuntimeError(f"gh {label} failed: {error}")
 
 
 def months(lo, hi):
@@ -93,9 +95,9 @@ def months(lo, hi):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def files_start_month():
-    """Re-pull file lists from the last stored month onward; earlier months are immutable enough to keep."""
-    return max((r["createdAt"][:7] for r in db.load_pr_files()), default=HISTORY_START)
+def files_start_month(prs_start):
+    """Re-pull file lists from the PR re-pull month, or earlier if stored files stop before it."""
+    return min(prs_start, max((r["createdAt"][:7] for r in db.load_pr_files()), default=HISTORY_START))
 
 
 def pull_pr_files(start, series_end):
@@ -105,25 +107,30 @@ def pull_pr_files(start, series_end):
         first = dt.date.fromisoformat(month + "-01")
         last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
         out = gh(["api", "graphql", "--paginate", "-f", f"q=author:{AUTHOR} type:pr created:{first}..{last}",
-                  "-f", f"query={QUERY}", "--jq", JQ])
-        rows += [db.parse_json(line, f"gh files output for {month}") for line in (out or "").splitlines() if line.strip()]
+                  "-f", f"query={QUERY}", "--jq", JQ], label=f"files {month}")
+        if out is None:
+            raise RuntimeError(f"gh files search returned 404 for {month}")
+        rows += [db.parse_json(line, f"gh files output for {month}") for line in out.splitlines() if line.strip()]
         print(f"  files {month}: {len(rows)} PRs so far", file=sys.stderr, flush=True)
     print(f"pulled files for {len(rows)} PRs from {start}", file=sys.stderr)
     return rows
 
 
-def pull_manifests(repos):
-    """Manifests for repos not seen before; stored ones are kept, since a repo's build files rarely change."""
-    manifests = db.load_manifests()
-    new = sorted(set(repos) - set(manifests))
-    for repo in new:
+def pull_manifests(repos, full=False):
+    """Manifests for `repos`: fetched for repos not stored yet (all with `full`); stored ones are kept,
+    since build files rarely change and refetching ~10 files per repo dominates the pull time."""
+    stored = {} if full else db.load_manifests()
+    manifests = {r: stored[r] for r in repos if r in stored}
+    new = sorted(set(repos) - set(stored))
+    for i, repo in enumerate(new, 1):
         texts = []
         for name in MANIFEST_FILES:
-            raw = gh(["api", f"repos/{repo}/contents/{name}", "--jq", ".content"], retries=2)
+            raw = gh(["api", f"repos/{repo}/contents/{name}", "--jq", ".content"], retries=2, timeout=30)
             if raw and raw.strip():
                 texts.append(base64.b64decode(raw.strip()).decode("utf-8", "ignore").lower())
         manifests[repo] = "\n".join(texts)
-    print(f"manifests: {len(manifests)} repos ({len(new)} new)", file=sys.stderr, flush=True)
+        print(f"  manifests {i}/{len(new)}: {repo}", file=sys.stderr, flush=True)
+    print(f"manifests: {len(manifests)} repos ({len(new)} fetched)", file=sys.stderr, flush=True)
     return manifests
 
 
@@ -149,12 +156,12 @@ def pull_profile(series_end):
     return {"days": days, "reviewed": int(reviewed)}
 
 
-def pull(series_end, prs):
+def pull(series_end, prs, prs_start, full=False):
     """Fetch everything stack_data() needs. Returns keyword arguments for db.save_snapshot()."""
-    start = files_start_month()
+    start = files_start_month(prs_start)
     pr_files = pull_pr_files(start, series_end)
     return {"pr_files": pr_files, "files_from_month": start,
-            "manifests": pull_manifests({p["repo"] for p in prs}),
+            "manifests": pull_manifests({p["repo"] for p in prs}, full),
             "owned": pull_owned(), "profile": pull_profile(series_end)}
 
 

@@ -63,7 +63,9 @@ def pulled_at():
 
 
 def start_run(series_end):
+    """Record a new pull run; runs still marked 'running' were killed, so mark them abandoned."""
     with closing(connect()) as con, con:
+        con.execute("UPDATE pull_runs SET status = 'abandoned', finished_at = ? WHERE status = 'running'", (now(),))
         return con.execute("INSERT INTO pull_runs (started_at, series_end, status) VALUES (?, ?, 'running')",
                            (now(), series_end)).lastrowid
 
@@ -76,7 +78,8 @@ def finish_run(run_id, status, detail=""):
 
 def save_snapshot(series_end, prs, pr_files, files_from_month, manifests, owned, profile, prs_from_month="0000-00"):
     """Replace pulled data in one transaction, so a failed pull never leaves a half-written database.
-    `prs` holds only PRs created in prs_from_month or later; earlier stored PRs are kept."""
+    `prs` holds only PRs created in prs_from_month or later; earlier stored PRs are kept.
+    A fresh PR older than prs_from_month would hit the primary key and roll the whole snapshot back."""
     with closing(connect()) as con, con:
         con.execute("DELETE FROM prs WHERE substr(created_at, 1, 7) >= ?", (prs_from_month,))
         con.executemany("INSERT INTO prs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [

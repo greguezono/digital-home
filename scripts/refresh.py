@@ -2,7 +2,8 @@
 
 Usage: python3 scripts/refresh.py [--skip-pull] [--publish] [--if-stale]
 The series ends at the last complete calendar month, so a run on the 1st covers the month just ended.
-The pull re-fetches only months from the oldest open PR or the last pulled month onward, with a timeout per gh call.
+The pull re-fetches only months from the oldest open PR or the last REPULL_MONTHS pulled months onward (--full: all),
+with a timeout per gh call.
 The pull goes to ~/code/local-crons/db/digital-home.db (see db.py); the page is built only from that database.
 --publish builds from the committed template.html and commits only index.html, so uncommitted edits never ship.
 """
@@ -10,6 +11,7 @@ import argparse
 import datetime as dt
 import json
 import re
+import signal
 import statistics as st
 import subprocess
 import sys
@@ -61,19 +63,28 @@ def month_bounds(month):
 
 def pull_month(month):
     lo, hi = month_bounds(month)
-    cmd = ["gh", "api", "graphql", "--paginate", "-f", f"q=author:{AUTHOR} type:pr created:{lo}..{hi}",
-           "-f", f"query={QUERY}", "--jq", JQ]
-    return parse_jsonl(stack.gh(cmd[1:]) or "", f"gh output for {month}")
+    out = stack.gh(["api", "graphql", "--paginate", "-f", f"q=author:{AUTHOR} type:pr created:{lo}..{hi}",
+                    "-f", f"query={QUERY}", "--jq", JQ], label=f"prs {month}")
+    if out is None:
+        raise RuntimeError(f"gh search returned 404 for {month}")
+    return parse_jsonl(out, f"gh output for {month}")
 
 
-def prs_start_month():
-    """First month to re-pull: the oldest still-open PR or the last pulled month, whichever is earlier.
-    Months before it hold only closed or merged PRs, so their rows no longer change."""
-    stored = db.load_prs()
-    if not stored:
+REPULL_MONTHS = 3   # trailing months re-pulled every run, for late merges, reopened PRs and edited PR bodies
+
+
+def prs_start_month(full=False):
+    """First month to re-pull: the oldest still-open PR, or REPULL_MONTHS before the last pulled month.
+    Earlier months keep their stored rows; --full re-pulls everything."""
+    stored, through = db.load_prs(), db.pulled_through()
+    if full or not stored or not through:
         return HISTORY_START
     open_months = [p["createdAt"][:7] for p in stored if p["state"] == "OPEN"]
-    return min(open_months + [db.pulled_through() or HISTORY_START])
+    y, m = map(int, through.split("-"))
+    m -= REPULL_MONTHS - 1
+    while m < 1:
+        y, m = y - 1, m + 12
+    return min(open_months + [f"{y:04d}-{m:02d}"])
 
 
 def parse_jsonl(text, source):
@@ -83,10 +94,11 @@ def parse_jsonl(text, source):
         raise RuntimeError(f"invalid JSON in {source}: {exc}") from exc
 
 
-def pull(series_end):
+def pull(series_end, full=False):
     run = db.start_run(series_end)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("killed by SIGTERM"))
     try:
-        start = prs_start_month()
+        start = prs_start_month(full)
         fresh = []
         for month in months(start, series_end):
             fresh += pull_month(month)
@@ -94,7 +106,7 @@ def pull(series_end):
         prs = [p for p in db.load_prs() if p["createdAt"][:7] < start] + fresh
         if not prs:
             raise RuntimeError("GitHub returned no PRs; keeping the existing database")
-        db.save_snapshot(series_end, fresh, prs_from_month=start, **stack.pull(series_end, prs))
+        db.save_snapshot(series_end, fresh, prs_from_month=start, **stack.pull(series_end, prs, start, full))
     except BaseException as exc:
         db.finish_run(run, "failed", str(exc))
         raise
@@ -220,6 +232,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--if-stale", action="store_true",
                         help="exit if the published index.html already covers the last complete month")
+    parser.add_argument("--full", action="store_true", help="re-pull every month since HISTORY_START and every repo manifest")
     parser.add_argument("--skip-pull", action="store_true", help="rebuild from the local database without pulling")
     parser.add_argument("--publish", action="store_true",
                         help="commit index.html built from the committed template.html and push it")
@@ -235,7 +248,7 @@ def main():
     elif args.if_stale and db.pulled_through() == series_end:
         print(f"database already pulled through {series_end}; skipping pull")
     else:
-        pull(series_end)
+        pull(series_end, args.full)
     if args.publish:
         publish(series_end)
     else:
