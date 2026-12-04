@@ -690,22 +690,20 @@ function renderIntro() {
 }
 function reducedMotionIntro() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
-// One row per Nov–Oct work year, every row the same fixed grid of week columns (53, or 54 when a leap year needs it).
-// A partial year, the current one, is a short row: its cells are the same size, the trailing columns stay empty.
+// One row per calendar year on a fixed grid of week columns (53, or 54 when a year needs it), so January
+// is the first column of every row. Partial years (the first and the current one) keep their cells in
+// their real weeks at the same size; the missing weeks stay empty.
 function renderHeat() {
   const days = PF.days, all = Object.keys(days).sort();
-  const yearOf = d => +d.slice(0, 4) - (d.slice(5, 7) < "11" ? 1 : 0);
-  const years = [...new Set(all.map(yearOf))];
-  const mon = m => new Date(`2000-${m}-15`).toLocaleString("en", { month: "short" });
-  const rows = years.map(y => {
-    const keys = all.filter(d => yearOf(d) === y);
-    const pad = new Date(keys[0] + "T12:00").getDay(), total = keys.reduce((a, d) => a + days[d], 0);
-    const lastDay = keys[keys.length - 1], partial = lastDay < `${y + 1}-10-31`;
-    const end = partial ? `${mon(lastDay.slice(5, 7))} ${lastDay.slice(2, 4)}` : `Oct ${String(y + 1).slice(2)}`;
-    const start = `Nov ${String(y).slice(2)}`;
-    return { y, keys, pad, total, label: start === end ? start : `${start} – ${end}` };
+  const at = d => new Date(d + "T12:00");
+  const week = (d, y) => { const jan1 = at(`${y}-01-01`); return Math.floor((Math.round((at(d) - jan1) / 864e5) + jan1.getDay()) / 7); };
+  const short = d => `${at(d).toLocaleString("en", { month: "short" })} ${d.slice(2, 4)}`;
+  const rows = [...new Set(all.map(d => +d.slice(0, 4)))].map(y => {
+    const keys = all.filter(d => +d.slice(0, 4) === y), a = keys[0], b = keys[keys.length - 1];
+    const label = a === `${y}-01-01` && b === `${y}-12-31` ? String(y) : short(a) === short(b) ? short(a) : `${short(a)} – ${short(b)}`;
+    return { keys, label, pad: week(a, y) * 7 + at(a).getDay(), weeks: week(b, y) + 1, total: keys.reduce((s, d) => s + days[d], 0) };
   });
-  const cols = Math.max(53, ...rows.map(r => Math.ceil((r.pad + r.keys.length) / 7)));
+  const cols = Math.max(53, ...rows.map(r => r.weeks));
   const mk = (tag, parent, props = {}) => Object.assign(parent.appendChild(document.createElement(tag)), props);
   const heat = document.getElementById("heat");
   heat.replaceChildren();
