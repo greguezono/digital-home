@@ -62,6 +62,17 @@ def pulled_at():
     return row[0] if row else None
 
 
+def month_to_date():
+    with closing(connect()) as con:
+        row = con.execute("SELECT value FROM meta WHERE key = 'month_to_date'").fetchone()
+    return parse_json(row[0], "month_to_date") if row else None
+
+
+def save_month_to_date(data):
+    with closing(connect()) as con, con:
+        con.execute("INSERT OR REPLACE INTO meta VALUES ('month_to_date', ?)", (json.dumps(data),))
+
+
 def start_run(series_end):
     """Record a new pull run; runs still marked 'running' were killed, so mark them abandoned."""
     with closing(connect()) as con, con:

@@ -72,6 +72,8 @@
   @media (max-width: 1000px) {
     #numbers .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  #monthToDate h3 { margin: 0; font-size: 18px; }
+  #numbers #monthToDate .stats { margin-top: 12px; }
   .pathTitle { font-size: 22px; margin-top: 36px; }
   .intro .path { margin-top: 12px; }
   .pathNote { margin-top: 18px; }
@@ -244,6 +246,16 @@
     <h2><span id="spanWords"></span> on GitHub <span id="spanYears"></span></h2>
     <p class="lede">These metrics cover my time at Flex only. GitHub activity from prior roles is not disclosed here.</p>
     <div class="stats" id="introStats"></div>
+    <div class="card" id="monthToDate" hidden>
+      <div class="head"><h3 id="monthToDateTitle"></h3><span id="monthToDateAsOf"></span></div>
+      <div class="stats">
+        <div class="stat"><b data-mtd="prs"></b><span>PRs opened</span></div>
+        <div class="stat"><b data-mtd="merged"></b><span>of those merged</span></div>
+        <div class="stat"><b data-mtd="commits"></b><span>commits in those PRs</span></div>
+        <div class="stat"><b data-mtd="repos"></b><span>repos</span></div>
+      </div>
+      <div class="note">PRs opened this month and their commits. Not included in completed-month charts or totals.</div>
+    </div>
     <div class="card"><div class="head"><b>Every day since <span id="startShort"></span></b><span id="heatCaption"></span></div><div id="heat"></div>
       <div class="legend"><span>less</span><span class="ramp" id="heatRamp"></span><span>more</span><span id="heatWeekday"></span></div></div>
   </section>
@@ -688,6 +700,18 @@ function renderIntro() {
     if (p < 1) requestAnimationFrame(tick);
   })(t0);
 }
+function renderMonthToDate() {
+  const m = DATA.monthToDate;
+  if (!m) return;
+  const [y, mo, d] = m.asOf.split("-").map(Number);
+  document.getElementById("monthToDateTitle").textContent = `${longMonth(m.asOf.slice(0, 7))} so far`;
+  document.getElementById("monthToDateAsOf").textContent = `As of ${new Date(y, mo - 1, d).toLocaleDateString("en", { month: "short", day: "numeric" })}`;
+  for (const el of document.querySelectorAll("#monthToDate [data-mtd]")) {
+    el.textContent = m[el.dataset.mtd].toLocaleString();
+  }
+  document.getElementById("monthToDate").hidden = false;
+}
+
 function reducedMotionIntro() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
 // One row per calendar year on a fixed grid of week columns (53, or 54 when a year needs it), so January
@@ -803,7 +827,7 @@ function renderCopy() {
   }
 }
 renderCopy();
-renderIntro(); renderHeat(); renderPath(); renderLanguages(); renderStack();
+renderIntro(); renderMonthToDate(); renderHeat(); renderPath(); renderLanguages(); renderStack();
 renderHero(); renderBars(); renderGap(); renderRate(); renderPhases(); renderReach();
 document.getElementById("foot").textContent =
   `Source: GitHub GraphQL search, author:greguezono type:pr, ${DATA.totalPrs} PRs. AI start = first commit with a "Co-Authored-By: Claude" trailer.`;
